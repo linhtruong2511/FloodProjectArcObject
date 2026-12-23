@@ -6,6 +6,7 @@ using ESRI.ArcGIS.Controls;
 using ESRI.ArcGIS.Display;
 using ESRI.ArcGIS.esriSystem;
 using ESRI.ArcGIS.Geometry;
+using FloodProject.Utils;
 
 namespace FloodProject.Services
 {
@@ -720,8 +721,8 @@ namespace FloodProject.Services
             try
             {
                 if (env.IsEmpty) return false;
-                return IsFinite(env.XMin) && IsFinite(env.YMin) &&
-                       IsFinite(env.XMax) && IsFinite(env.YMax) &&
+                return ArcComHelper.IsFinite(env.XMin) && ArcComHelper.IsFinite(env.YMin) &&
+                       ArcComHelper.IsFinite(env.XMax) && ArcComHelper.IsFinite(env.YMax) &&
                        env.Width > 0 && env.Height > 0;
             }
             catch
@@ -743,11 +744,6 @@ namespace FloodProject.Services
                    Math.Abs(a.YMax - b.YMax) <= tolerance;
         }
 
-        private static bool IsFinite(double value)
-        {
-            return !double.IsNaN(value) && !double.IsInfinity(value);
-        }
-
         private static string GetLayerDisplayName(ILayer layer)
         {
             return string.IsNullOrWhiteSpace(layer.Name) ? "(Lớp không tên)" : layer.Name;
@@ -767,17 +763,7 @@ namespace FloodProject.Services
 
         private static void ReleaseComObject(object comObj)
         {
-            if (comObj != null && Marshal.IsComObject(comObj))
-            {
-                try
-                {
-                    Marshal.ReleaseComObject(comObj);
-                }
-                catch
-                {
-                    // bỏ qua lỗi giải phóng COM
-                }
-            }
+            ArcComHelper.ReleaseComObject(comObj);
         }
     }
 }

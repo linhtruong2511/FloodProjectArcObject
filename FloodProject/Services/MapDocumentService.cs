@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using ESRI.ArcGIS.Carto;
 using ESRI.ArcGIS.esriSystem;
 using ESRI.ArcGIS.Geometry;
+using FloodProject.Utils;
 using Path = System.IO.Path;
 
 namespace FloodProject.Services
@@ -421,7 +422,7 @@ namespace FloodProject.Services
             }
             finally
             {
-                ReleaseComObject(objectCopy);
+                ArcComHelper.ReleaseComObject(objectCopy);
             }
         }
 
@@ -437,7 +438,7 @@ namespace FloodProject.Services
             }
             finally
             {
-                ReleaseComObject(objectCopy);
+                ArcComHelper.ReleaseComObject(objectCopy);
             }
         }
 
@@ -454,22 +455,7 @@ namespace FloodProject.Services
             }
             finally
             {
-                ReleaseComObject(mapDoc);
-            }
-        }
-
-        private static void ReleaseComObject(object comObj)
-        {
-            if (comObj != null && Marshal.IsComObject(comObj))
-            {
-                try
-                {
-                    Marshal.ReleaseComObject(comObj);
-                }
-                catch
-                {
-                    // bỏ qua lỗi giải phóng COM
-                }
+                ArcComHelper.ReleaseComObject(mapDoc);
             }
         }
     }

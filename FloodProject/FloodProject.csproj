@@ -83,8 +83,22 @@
     <Compile Include="Forms\FormHub.cs" />
     <Compile Include="Forms\AppIcons.cs" />
     <Compile Include="LicenseInitializer.cs" />
+    <Compile Include="FrmMain.Document.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmMain.Navigation.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmMain.Status.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Services\MapDocumentService.cs" />
     <Compile Include="Services\MapNavigationService.cs" />
+    <Compile Include="Services\MapStatusService.cs" />
+    <Compile Include="Utils\ArcComHelper.cs" />
     <Compile Include="Utils\MessageHelper.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="FrmMain.resx">
