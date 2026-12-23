@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using FloodProject.Forms;
+using FloodProject.Utils;
 
 namespace FloodProject
 {
@@ -20,16 +21,16 @@ namespace FloodProject
             this.mnuExit.Click += (s, e) => Close();
             this.mnuOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
             this.tbOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
-            this.mnuZoomToLayer.Click += (s, e) => Info("Hãy chọn một lớp trên TOC");
-            this.tbZoomToLayer.Click += (s, e) => Info("Hãy chọn một lớp trên TOC");
+            this.mnuZoomToLayer.Click += (s, e) => MessageHelper.Info(this, "Hãy chọn một lớp trên TOC");
+            this.tbZoomToLayer.Click += (s, e) => MessageHelper.Info(this, "Hãy chọn một lớp trên TOC");
             this.mnuAddVector.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(false), this);
             this.tbAddVector.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(false), this);
             this.mnuAddRaster.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(true), this);
             this.tbAddRaster.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(true), this);
             this.mnuTocRename.Click += (s, e) => FormHub.ShowDialogOf<FrmRenameLayer>(this);
-            this.mnuTocRemove.Click += (s, e) => Ask("Gỡ lớp khỏi bản đồ? Dữ liệu nguồn sẽ không bị xóa.", "Xóa lớp", MessageBoxButtons.YesNo);
+            this.mnuTocRemove.Click += (s, e) => MessageHelper.Ask(this, "Gỡ lớp khỏi bản đồ? Dữ liệu nguồn sẽ không bị xóa.", "Xóa lớp", MessageBoxButtons.YesNo);
             this.mnuTocScale.Click += (s, e) => FormHub.ShowDialogOf<FrmScaleVisibility>(this);
-            this.mnuTocZoomTo.Click += (s, e) => Info("Hãy chọn một lớp trên TOC");
+            this.mnuTocZoomTo.Click += (s, e) => MessageHelper.Info(this, "Hãy chọn một lớp trên TOC");
             this.mnuTocPropsV.Click += (s, e) => FormHub.ShowDialogForm(FrmLayerInfo.Create(false), this);
             this.mnuTocPropsR.Click += (s, e) => FormHub.ShowDialogForm(FrmLayerInfo.Create(true), this);
             this.mnuTocSymbologyV.Click += (s, e) => FormHub.ShowDialogOf<FrmVectorSymbology>(this);
@@ -50,9 +51,9 @@ namespace FloodProject
             this.tbStartEdit.Click += (s, e) => FormHub.ShowDialogOf<FrmStartEditing>(this);
             this.mnuEndEdit.Click += (s, e) => AskEndEditing();
             this.tbEndEdit.Click += (s, e) => AskEndEditing();
-            this.mnuStopEditNoSave.Click += (s, e) => Ask("Hủy phiên biên tập? Mọi thay đổi chưa lưu sẽ bị bỏ.", "Hủy phiên biên tập", MessageBoxButtons.YesNo);
-            this.tbCancelEdit.Click += (s, e) => Ask("Hủy phiên biên tập? Mọi thay đổi chưa lưu sẽ bị bỏ.", "Hủy phiên biên tập", MessageBoxButtons.YesNo);
-            this.tbDeleteFeature.Click += (s, e) => Ask("Bạn có chắc muốn xóa đối tượng đã chọn không?", "Xóa đối tượng", MessageBoxButtons.YesNo);
+            this.mnuStopEditNoSave.Click += (s, e) => MessageHelper.Ask(this, "Hủy phiên biên tập? Mọi thay đổi chưa lưu sẽ bị bỏ.", "Hủy phiên biên tập", MessageBoxButtons.YesNo);
+            this.tbCancelEdit.Click += (s, e) => MessageHelper.Ask(this, "Hủy phiên biên tập? Mọi thay đổi chưa lưu sẽ bị bỏ.", "Hủy phiên biên tập", MessageBoxButtons.YesNo);
+            this.tbDeleteFeature.Click += (s, e) => MessageHelper.Ask(this, "Bạn có chắc muốn xóa đối tượng đã chọn không?", "Xóa đối tượng", MessageBoxButtons.YesNo);
             this.tbCreatePoint.Click += (s, e) => FormHub.ShowDialogForm(FrmEditAttributes.Create(true), this);
             this.tbCreateLine.Click += (s, e) => FormHub.ShowDialogForm(FrmEditAttributes.Create(true), this);
             this.tbCreatePolygon.Click += (s, e) => FormHub.ShowDialogForm(FrmEditAttributes.Create(true), this);
@@ -76,7 +77,7 @@ namespace FloodProject
             this.mnuCompareScenarios.Click += (s, e) => FormHub.ShowDialogForm(FrmCompareScenarios.Create(0), this);
             this.mnuSensitivity.Click += (s, e) => FormHub.ShowDialogForm(FrmCompareScenarios.Create(1), this);
             this.mnuExportReport.Click += (s, e) => FormHub.ShowDialogOf<FrmExportReport>(this);
-            this.mnuAbout.Click += (s, e) => Info("Hệ thống GIS hỗ trợ lựa chọn vị trí trạm cứu hộ lũ lụt\nPhiên bản giao diện 1.0 (chưa cài đặt chức năng)");
+            this.mnuAbout.Click += (s, e) => MessageHelper.Info(this, "Hệ thống GIS hỗ trợ lựa chọn vị trí trạm cứu hộ lũ lụt\nPhiên bản giao diện 1.0 (chưa cài đặt chức năng)");
             this.tbNew.Image = AppIcons.Get("MapNew");
             this.tbOpen.Image = AppIcons.Get("MapOpen");
             this.tbSave.Image = AppIcons.Get("GenericSave");
