@@ -13,7 +13,6 @@ namespace FloodProject
     public partial class FrmMain
     {
         private MapNavigationService _navigationService;
-        private ILayer _contextTocLayer;
         private bool _isSpacePanning;
         private IMessageFilter _spacePanFilter;
 
@@ -317,17 +316,6 @@ namespace FloodProject
 
             _navigationService.ClearMode();
             return true;
-        }
-
-        private void axTOCControl1_OnMouseDown(object sender, ITOCControlEvents_OnMouseDownEvent e)
-        {
-            if (e.button == 2)
-            {
-                _contextTocLayer = _navigationService != null
-                    ? _navigationService.HitTestLayer(e.x, e.y)
-                    : null;
-                this.ctxToc.Show(Cursor.Position);
-            }
         }
     }
 }

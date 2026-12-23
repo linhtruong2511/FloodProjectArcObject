@@ -111,10 +111,15 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmMain.Toc.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Services\LayerDataService.cs" />
     <Compile Include="Services\MapDocumentService.cs" />
     <Compile Include="Services\MapNavigationService.cs" />
     <Compile Include="Services\MapStatusService.cs" />
+    <Compile Include="Services\TocLayerService.cs" />
     <Compile Include="Utils\ArcComHelper.cs" />
     <Compile Include="Utils\MessageHelper.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -325,19 +330,11 @@
     <Compile Include="Forms\FrmRenameLayer.Designer.cs">
       <DependentUpon>FrmRenameLayer.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmRenameLayer.Demo.cs">
-      <DependentUpon>FrmRenameLayer.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmScaleVisibility.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmScaleVisibility.Designer.cs">
       <DependentUpon>FrmScaleVisibility.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmScaleVisibility.Demo.cs">
-      <DependentUpon>FrmScaleVisibility.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmLayerInfo.cs">
       <SubType>Form</SubType>

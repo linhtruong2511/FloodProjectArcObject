@@ -21,9 +21,6 @@ namespace FloodProject
             this.mnuExit.Click += (s, e) => Close();
             this.mnuOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
             this.tbOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
-            this.mnuTocRename.Click += (s, e) => FormHub.ShowDialogOf<FrmRenameLayer>(this);
-            this.mnuTocRemove.Click += (s, e) => MessageHelper.Ask(this, "Gỡ lớp khỏi bản đồ? Dữ liệu nguồn sẽ không bị xóa.", "Xóa lớp", MessageBoxButtons.YesNo);
-            this.mnuTocScale.Click += (s, e) => FormHub.ShowDialogOf<FrmScaleVisibility>(this);
             this.mnuTocPropsV.Click += (s, e) => FormHub.ShowDialogForm(FrmLayerInfo.Create(false), this);
             this.mnuTocPropsR.Click += (s, e) => FormHub.ShowDialogForm(FrmLayerInfo.Create(true), this);
             this.mnuTocSymbologyV.Click += (s, e) => FormHub.ShowDialogOf<FrmVectorSymbology>(this);
@@ -108,7 +105,6 @@ namespace FloodProject
             this.tbNorthArrow.Image = AppIcons.Get("NorthArrow");
             this.tbExportMap.Image = AppIcons.Get("LayerExportToFile");
             this.cboTargetLayer.SelectedIndex = 0;
-            this.axTOCControl1.OnMouseDown += this.axTOCControl1_OnMouseDown;
             this.mnuRoleGis.Click += (s, e) => SetRole(Role.ChuyenVienGIS);
             this.mnuRoleManager.Click += (s, e) => SetRole(Role.CanBoQuanLy);
         }

@@ -88,7 +88,9 @@ namespace FloodProject
 
         private void OnMapItemReordered(object item, int toIndex)
         {
+            if (_isLoadingDocument) return;
             MarkDirty();
+            this.slMessage.Text = "Đã thay đổi thứ tự lớp";
         }
 
         private void OnMapContentsChanged()
