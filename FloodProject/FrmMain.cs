@@ -30,6 +30,10 @@ namespace FloodProject
         private bool _isLoadingDocument;
         private bool _lastTabWasLayout;
         private IActiveViewEvents_Event _activeViewEvents;
+        private MapNavigationService _navigationService;
+        private ILayer _contextTocLayer;
+        private bool _isSpacePanning;
+        private IMessageFilter _spacePanFilter;
 
         public FrmMain()
         {
@@ -41,6 +45,7 @@ namespace FloodProject
             _lastTabWasLayout = this.tabMain.SelectedTab == this.tpLayout;
             this.tabMain.SelectedIndexChanged += tabMain_SelectedIndexChanged;
             this.FormClosing += FrmMain_FormClosing;
+            InitializeNavigation();
             AttachMapEvents(this.axMapControl1.Map);
             UpdateWindowTitle();
             UpdateDocumentStatus("Sẵn sàng");
@@ -194,6 +199,11 @@ namespace FloodProject
 
                 _currentMxdPath = null;
                 _isDirty = false;
+                if (_navigationService != null)
+                {
+                    _navigationService.ClearMode();
+                    _navigationService.ResetHistory(captureCurrentExtent: false);
+                }
                 AttachMapEvents(this.axMapControl1.Map);
                 UpdateWindowTitle();
                 UpdateDocumentStatus("Đã tạo bản đồ mới");
@@ -279,6 +289,10 @@ namespace FloodProject
 
                 _currentMxdPath = result.FilePath;
                 _isDirty = false;
+                if (_navigationService != null)
+                {
+                    _navigationService.ResetHistory(captureCurrentExtent: true);
+                }
                 AttachMapEvents(this.axMapControl1.Map);
                 UpdateWindowTitle();
 
@@ -460,12 +474,323 @@ namespace FloodProject
                 }
             }
             DetachMapEvents();
+            if (_spacePanFilter != null)
+            {
+                Application.RemoveMessageFilter(_spacePanFilter);
+                _spacePanFilter = null;
+            }
+            this.Deactivate -= FrmMain_Deactivate;
+            if (_navigationService != null)
+            {
+                _navigationService.Dispose();
+                _navigationService = null;
+            }
+            this.axMapControl1.OnKeyDown -= axMapControl1_OnKeyDown;
+            this.axMapControl1.OnKeyUp -= axMapControl1_OnKeyUp;
+        }
+
+        // ---- điều hướng bản đồ (UC02.1 / NT-03) ----
+        private void InitializeNavigation()
+        {
+            _navigationService = new MapNavigationService(this.axMapControl1, this.axTOCControl1);
+            _navigationService.ActiveModeChanged += (s, e) => UpdateNavigationModeUI();
+            _navigationService.HistoryChanged += (s, e) => UpdateNavigationHistoryUI();
+
+            this.tbZoomIn.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomIn);
+            this.mnuZoomIn.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomIn);
+            this.tbZoomOut.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomOut);
+            this.mnuZoomOut.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomOut);
+            this.tbPan.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.Pan);
+            this.mnuPan.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.Pan);
+
+            this.tbFullExtent.Click += (s, e) => HandleFullExtent();
+            this.mnuFullExtent.Click += (s, e) => HandleFullExtent();
+
+            this.tbZoomToLayer.Click += (s, e) => HandleZoomToSelectedLayer();
+            this.mnuZoomToLayer.Click += (s, e) => HandleZoomToSelectedLayer();
+            this.mnuTocZoomTo.Click += (s, e) => HandleZoomToContextLayer();
+
+            this.tbBack.Click += (s, e) => HandleHistoryStep(isBack: true);
+            this.mnuBack.Click += (s, e) => HandleHistoryStep(isBack: true);
+            this.tbForward.Click += (s, e) => HandleHistoryStep(isBack: false);
+            this.mnuForward.Click += (s, e) => HandleHistoryStep(isBack: false);
+
+            this.axMapControl1.OnKeyDown += axMapControl1_OnKeyDown;
+            this.axMapControl1.OnKeyUp += axMapControl1_OnKeyUp;
+            this.Deactivate += FrmMain_Deactivate;
+
+            _spacePanFilter = new SpacePanMessageFilter(this);
+            Application.AddMessageFilter(_spacePanFilter);
+
+            UpdateNavigationModeUI();
+            UpdateNavigationHistoryUI();
+        }
+
+        private bool EnsureMapViewActiveForNavigation()
+        {
+            if (this.tabMain.SelectedTab == this.tpMap) return true;
+
+            this.slMessage.Text = "Vui lòng chuyển sang tab Bản đồ để sử dụng chức năng điều hướng.";
+            UpdateNavigationModeUI(updateStatusMessage: false);
+            return false;
+        }
+
+        private void ToggleNavigationMode(MapNavigationMode mode)
+        {
+            if (_navigationService == null) return;
+            if (!EnsureMapViewActiveForNavigation()) return;
+
+            _navigationService.ToggleMode(mode);
+        }
+
+        private void HandleFullExtent()
+        {
+            if (_navigationService == null) return;
+            if (!EnsureMapViewActiveForNavigation()) return;
+
+            MapNavigationResult result = _navigationService.ZoomToFullExtent();
+            ShowNavigationResult(result, showPopupOnWarning: false);
+        }
+
+        private void HandleZoomToSelectedLayer()
+        {
+            if (_navigationService == null) return;
+            if (!EnsureMapViewActiveForNavigation()) return;
+
+            MapNavigationResult result = _navigationService.ZoomToSelectedLayer();
+            ShowNavigationResult(result, showPopupOnWarning: true);
+        }
+
+        private void HandleZoomToContextLayer()
+        {
+            if (_navigationService == null) return;
+            if (!EnsureMapViewActiveForNavigation()) return;
+
+            MapNavigationResult result = _contextTocLayer != null
+                ? _navigationService.ZoomToLayer(_contextTocLayer)
+                : _navigationService.ZoomToSelectedLayer();
+            ShowNavigationResult(result, showPopupOnWarning: true);
+        }
+
+        private void HandleHistoryStep(bool isBack)
+        {
+            if (_navigationService == null) return;
+            if (!EnsureMapViewActiveForNavigation()) return;
+
+            bool moved = isBack ? _navigationService.GoBack() : _navigationService.GoForward();
+            if (moved)
+            {
+                this.slMessage.Text = isBack ? "Đã quay lại phạm vi trước" : "Đã tiến tới phạm vi sau";
+            }
+        }
+
+        private void ShowNavigationResult(MapNavigationResult result, bool showPopupOnWarning)
+        {
+            if (result == null) return;
+
+            if (result.Success)
+            {
+                if (!string.IsNullOrEmpty(result.Message))
+                {
+                    this.slMessage.Text = result.Message;
+                }
+                return;
+            }
+
+            if (result.IsWarning)
+            {
+                this.slMessage.Text = result.Message;
+                if (showPopupOnWarning)
+                {
+                    MessageHelper.Info(this, result.Message);
+                }
+            }
+            else
+            {
+                MessageHelper.Error(this, result.Message, "Điều hướng bản đồ");
+            }
+        }
+
+        private void UpdateNavigationModeUI(bool updateStatusMessage = true)
+        {
+            MapNavigationMode mode = _navigationService != null
+                ? _navigationService.ActiveMode
+                : MapNavigationMode.None;
+
+            bool isZoomIn = mode == MapNavigationMode.ZoomIn;
+            bool isZoomOut = mode == MapNavigationMode.ZoomOut;
+            bool isPan = mode == MapNavigationMode.Pan;
+
+            this.tbZoomIn.Checked = isZoomIn;
+            this.mnuZoomIn.Checked = isZoomIn;
+            this.tbZoomOut.Checked = isZoomOut;
+            this.mnuZoomOut.Checked = isZoomOut;
+            this.tbPan.Checked = isPan;
+            this.mnuPan.Checked = isPan;
+
+            if (mode != MapNavigationMode.None)
+            {
+                this.tbIdentify.Checked = false;
+                this.tbSelectFeature.Checked = false;
+            }
+
+            if (!updateStatusMessage) return;
+
+            switch (mode)
+            {
+                case MapNavigationMode.ZoomIn:
+                    this.slMessage.Text = "Phóng to: nhấp chuột hoặc kéo khung chữ nhật trên bản đồ (Esc để tắt)";
+                    break;
+                case MapNavigationMode.ZoomOut:
+                    this.slMessage.Text = "Thu nhỏ: nhấp chuột hoặc kéo khung chữ nhật trên bản đồ (Esc để tắt)";
+                    break;
+                case MapNavigationMode.Pan:
+                    this.slMessage.Text = "Dịch chuyển: giữ và kéo chuột trên bản đồ (Esc để tắt)";
+                    break;
+                default:
+                    this.slMessage.Text = "Sẵn sàng";
+                    break;
+            }
+        }
+
+        private void UpdateNavigationHistoryUI()
+        {
+            bool canBack = _navigationService != null && _navigationService.CanGoBack;
+            bool canForward = _navigationService != null && _navigationService.CanGoForward;
+
+            this.tbBack.Enabled = canBack;
+            this.mnuBack.Enabled = canBack;
+            this.tbForward.Enabled = canForward;
+            this.mnuForward.Enabled = canForward;
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && TryCancelNavigationMode())
+            {
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void axMapControl1_OnKeyDown(object sender, ESRI.ArcGIS.Controls.IMapControlEvents2_OnKeyDownEvent e)
+        {
+            if (e.keyCode == (int)Keys.Escape)
+            {
+                _isSpacePanning = false;
+                TryCancelNavigationMode();
+            }
+            else if (e.keyCode == (int)Keys.Space)
+            {
+                BeginSpacePan();
+            }
+        }
+
+        private void axMapControl1_OnKeyUp(object sender, ESRI.ArcGIS.Controls.IMapControlEvents2_OnKeyUpEvent e)
+        {
+            if (e.keyCode == (int)Keys.Space)
+            {
+                EndSpacePan();
+            }
+        }
+
+        private void FrmMain_Deactivate(object sender, EventArgs e)
+        {
+            EndSpacePan();
+        }
+
+        private void BeginSpacePan()
+        {
+            if (_isSpacePanning || _navigationService == null) return;
+            if (this.tabMain.SelectedTab != this.tpMap) return;
+            if (Form.ActiveForm != this) return;
+            if (IsTextInputFocused()) return;
+
+            _isSpacePanning = true;
+            _navigationService.SetMode(MapNavigationMode.Pan);
+        }
+
+        private void EndSpacePan()
+        {
+            if (!_isSpacePanning) return;
+            _isSpacePanning = false;
+
+            if (_navigationService != null && _navigationService.ActiveMode == MapNavigationMode.Pan)
+            {
+                _navigationService.ClearMode();
+            }
+        }
+
+        private bool IsTextInputFocused()
+        {
+            if (this.txtScale.Focused) return true;
+
+            Control current = this.ActiveControl;
+            while (current is ContainerControl container && container.ActiveControl != null)
+            {
+                current = container.ActiveControl;
+            }
+
+            if (current is TextBoxBase) return true;
+            var combo = current as ComboBox;
+            return combo != null && combo.DropDownStyle != ComboBoxStyle.DropDownList;
+        }
+
+        private sealed class SpacePanMessageFilter : IMessageFilter
+        {
+            private const int WM_KEYDOWN = 0x0100;
+            private const int WM_KEYUP = 0x0101;
+            private const int VK_SPACE = 0x20;
+
+            private readonly FrmMain _owner;
+
+            public SpacePanMessageFilter(FrmMain owner)
+            {
+                _owner = owner;
+            }
+
+            public bool PreFilterMessage(ref Message m)
+            {
+                if (m.WParam.ToInt32() != VK_SPACE) return false;
+
+                if (m.Msg == WM_KEYDOWN)
+                {
+                    if (!_owner._isSpacePanning && _owner.IsTextInputFocused()) return false;
+                    if (Form.ActiveForm != _owner || _owner.tabMain.SelectedTab != _owner.tpMap) return false;
+
+                    _owner.BeginSpacePan();
+                    return true;
+                }
+
+                if (m.Msg == WM_KEYUP && _owner._isSpacePanning)
+                {
+                    _owner.EndSpacePan();
+                    return true;
+                }
+
+                return false;
+            }
+        }
+
+        private bool TryCancelNavigationMode()
+        {
+            _isSpacePanning = false;
+            if (_navigationService == null || _navigationService.ActiveMode == MapNavigationMode.None)
+            {
+                return false;
+            }
+
+            _navigationService.ClearMode();
+            return true;
         }
 
         private void axTOCControl1_OnMouseDown(object sender, ESRI.ArcGIS.Controls.ITOCControlEvents_OnMouseDownEvent e)
         {
             if (e.button == 2)
             {
+                _contextTocLayer = _navigationService != null
+                    ? _navigationService.HitTestLayer(e.x, e.y)
+                    : null;
                 this.ctxToc.Show(Cursor.Position);
             }
         }

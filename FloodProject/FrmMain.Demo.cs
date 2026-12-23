@@ -21,8 +21,6 @@ namespace FloodProject
             this.mnuExit.Click += (s, e) => Close();
             this.mnuOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
             this.tbOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
-            this.mnuZoomToLayer.Click += (s, e) => MessageHelper.Info(this, "Hãy chọn một lớp trên TOC");
-            this.tbZoomToLayer.Click += (s, e) => MessageHelper.Info(this, "Hãy chọn một lớp trên TOC");
             this.mnuAddVector.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(false), this);
             this.tbAddVector.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(false), this);
             this.mnuAddRaster.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(true), this);
@@ -30,7 +28,6 @@ namespace FloodProject
             this.mnuTocRename.Click += (s, e) => FormHub.ShowDialogOf<FrmRenameLayer>(this);
             this.mnuTocRemove.Click += (s, e) => MessageHelper.Ask(this, "Gỡ lớp khỏi bản đồ? Dữ liệu nguồn sẽ không bị xóa.", "Xóa lớp", MessageBoxButtons.YesNo);
             this.mnuTocScale.Click += (s, e) => FormHub.ShowDialogOf<FrmScaleVisibility>(this);
-            this.mnuTocZoomTo.Click += (s, e) => MessageHelper.Info(this, "Hãy chọn một lớp trên TOC");
             this.mnuTocPropsV.Click += (s, e) => FormHub.ShowDialogForm(FrmLayerInfo.Create(false), this);
             this.mnuTocPropsR.Click += (s, e) => FormHub.ShowDialogForm(FrmLayerInfo.Create(true), this);
             this.mnuTocSymbologyV.Click += (s, e) => FormHub.ShowDialogOf<FrmVectorSymbology>(this);
@@ -114,8 +111,6 @@ namespace FloodProject
             this.tbScaleBar.Image = AppIcons.Get("ScaleBar");
             this.tbNorthArrow.Image = AppIcons.Get("NorthArrow");
             this.tbExportMap.Image = AppIcons.Get("LayerExportToFile");
-            this.tbBack.Enabled = false;
-            this.tbForward.Enabled = false;
             this.cboTargetLayer.SelectedIndex = 0;
             this.axTOCControl1.OnMouseDown += this.axTOCControl1_OnMouseDown;
             this.mnuRoleGis.Click += (s, e) => SetRole(Role.ChuyenVienGIS);
