@@ -21,10 +21,6 @@ namespace FloodProject
             this.mnuExit.Click += (s, e) => Close();
             this.mnuOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
             this.tbOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
-            this.mnuAddVector.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(false), this);
-            this.tbAddVector.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(false), this);
-            this.mnuAddRaster.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(true), this);
-            this.tbAddRaster.Click += (s, e) => FormHub.ShowDialogForm(FrmAddData.Create(true), this);
             this.mnuTocRename.Click += (s, e) => FormHub.ShowDialogOf<FrmRenameLayer>(this);
             this.mnuTocRemove.Click += (s, e) => MessageHelper.Ask(this, "Gỡ lớp khỏi bản đồ? Dữ liệu nguồn sẽ không bị xóa.", "Xóa lớp", MessageBoxButtons.YesNo);
             this.mnuTocScale.Click += (s, e) => FormHub.ShowDialogOf<FrmScaleVisibility>(this);

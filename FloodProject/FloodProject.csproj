@@ -43,7 +43,19 @@
     <Reference Include="ESRI.ArcGIS.Controls, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </Reference>
+    <Reference Include="ESRI.ArcGIS.DataSourcesFile, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.DataSourcesGDB, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.DataSourcesRaster, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
     <Reference Include="ESRI.ArcGIS.Display, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.Geodatabase, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </Reference>
     <Reference Include="ESRI.ArcGIS.Geometry, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
@@ -95,6 +107,11 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmMain.Layers.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Services\LayerDataService.cs" />
     <Compile Include="Services\MapDocumentService.cs" />
     <Compile Include="Services\MapNavigationService.cs" />
     <Compile Include="Services\MapStatusService.cs" />
@@ -296,19 +313,11 @@
     <Compile Include="Forms\FrmAddData.Designer.cs">
       <DependentUpon>FrmAddData.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmAddData.Demo.cs">
-      <DependentUpon>FrmAddData.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmCrsWarning.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmCrsWarning.Designer.cs">
       <DependentUpon>FrmCrsWarning.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmCrsWarning.Demo.cs">
-      <DependentUpon>FrmCrsWarning.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmRenameLayer.cs">
       <SubType>Form</SubType>

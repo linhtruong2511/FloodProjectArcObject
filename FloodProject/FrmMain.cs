@@ -15,7 +15,8 @@ namespace FloodProject
     /// <summary>
     /// Cửa sổ chính. Giao diện nằm ở FrmMain.Designer.cs (sinh từ tools/uigen),
     /// điều hướng minh họa ở FrmMain.Demo.cs. Các chức năng thật được tách theo use case:
-    /// FrmMain.Document.cs (UC01), FrmMain.Navigation.cs (UC02.1), FrmMain.Status.cs (UC02.2).
+    /// FrmMain.Document.cs (UC01), FrmMain.Navigation.cs (UC02.1), FrmMain.Status.cs (UC02.2),
+    /// FrmMain.Layers.cs (UC03.1).
     /// </summary>
     public partial class FrmMain : Form
     {
@@ -32,6 +33,7 @@ namespace FloodProject
             InitializeDocumentState();
             InitializeNavigation();
             InitializeStatusDisplay();
+            InitializeLayers();
             UpdateWindowTitle();
             UpdateDocumentStatus("Sẵn sàng");
         }
