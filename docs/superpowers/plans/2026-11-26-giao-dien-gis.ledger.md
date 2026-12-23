@@ -1,0 +1,27 @@
+# Ledger — plan: docs/superpowers/plans/2026-11-26-giao-dien-gis.md
+Pre-flight: Task 2..8 consume dsl/emit/FormHub from Task 1; Task 4/7 forms are opened by nav from Task 2/4 specs (names fixed in the plan).
+Ruling: thư mục không phải git repo — bỏ worktree, commit, scripts task-start/task-done; ledger ghi tay — không có cách khác — nếu sai: không có lịch sử commit để khôi phục.
+Ruling: FormHub.cs tạo ở Task 1 (Forms/FormHub.cs, namespace FloodProject.Forms), không phải Task 2 — mọi X.Demo.cs đều biên dịch cần nó — nếu sai: không có.
+Ruling: không dùng subagent; final review là self-review — system prompt cấm tự mở subagent khi người dùng không yêu cầu — nếu sai: review kém độc lập hơn.
+Task 1: complete — bộ sinh (dsl/emit/build/check_coverage/srs) + FormHub + LicenseInitializer; form thử FrmThu build sạch, mở được qua tools/shots/shots.ps1, ảnh 2x đúng; check_coverage báo đúng 40 UC + 42 chức năng còn thiếu (RED có chủ đích). Smoke form đã xóa.
+Ruling: PlatformTarget AnyCPU → x86 (Debug+Release) và EmbedInteropTypes=False cho ESRI.ArcGIS.System — ArcGIS Desktop 10.8 là 32-bit, tiến trình 64-bit lỗi 'ArcGISVersion.dll'; embed interop sinh cảnh báo CS1762 — nếu sai: máy chỉ có Engine 64-bit thì phải đổi lại.
+Ruling: shots.ps1 chạy trong PowerShell 32-bit, tiến trình DPI-unaware, nhân hệ số DPI (GetDeviceCaps) khi CopyFromScreen — DPI-aware làm bố cục không co giãn theo font — nếu sai: ảnh chụp lệch khung.
+Ruling: nav tới form chưa tồn tại bị build.py tự bỏ qua (in cảnh báo; --strict ở bước cuối phải sạch) — để task nào cũng build được.
+Task 2: complete — FrmMain (menu/2 toolbar/TOC+ctx/tab Bản đồ+Trang in/StatusStrip/vai trò), FrmKhoiDong, FrmBanDoTongQuan; build sạch; ảnh chụp 7 biến thể đã xem: ACT-01 ẩn Bài toán/Phân tích/Báo cáo, ACT-02 hiện đủ, menu chuột phải TOC hiện đủ 13 mục, splash lỗi hiển thị nút.
+Ruling: Program.cs dùng FrmKhoiDong (splash) + vòng lặp Thử lại khi lỗi giấy phép (logic tối thiểu của NT-01) — SRS NT-01 yêu cầu khởi tạo giấy phép; cần để Review Focus 1 — nếu sai: bỏ vòng lặp, chỉ thoát.
+Ruling: thay AxToolbarControl bằng ToolStrip WinForms (nhãn tiếng Việt, đọc được trong báo cáo) — nếu sai: thêm lại AxToolbarControl vào FrmMain.
+Task 3: complete — 8 form UC03/UC04 (FrmThemDuLieu, FrmCanhBaoCRS, FrmDoiTenLop, FrmTyLeHienThi, FrmThongTinLop, FrmKyHieuVector, FrmNhanLop, FrmKyHieuRaster); build sạch, mở được, ảnh đã duyệt qua contact sheet. Lỗi bộ sinh đã sửa: container lồng nhau thiếu PerformLayout (con GroupBox giữ kích thước tạm) → PERF = SUSP.
+Task 4: complete — 10 form UC05–UC07 (FrmBangThuocTinh, FrmThemTruong, FrmTinhHinhHoc, FrmSuaThuocTinh, FrmTruyVanThuocTinh, FrmTruyVanKhongGian, FrmThongKe, FrmKetQuaTruyVan, FrmXuatBang, FrmKetQuaXuat); build sạch; smoke bắt lỗi runtime tên cột Cells["dgvBang_SoHo"] (đã sửa); ảnh đã duyệt qua contact sheet.
+Task 5: complete — 7 form UC08–UC10 (FrmIdentify, FrmVeDoHoa, FrmDoDac, FrmBatDauBienTap, FrmPhepToanHinhHoc, FrmThietLapTrangIn, FrmXuatBanDo); build sạch; smoke OK; ảnh đã duyệt. Đã sửa bộ sinh: Label autosize=False trong Fields tự dock Fill (hết bị cắt chữ); std_buttons tự tăng độ rộng nút theo chữ.
+Task 6: complete — 6 form UC11/UC12 (FrmQuanLyTieuChi, FrmTieuChi, FrmMoiTruongPhanTich, FrmLuuKichBan, FrmMoKichBan, FrmTrongSoAHP); AHP mẫu tính thật bằng ahp_calc.py (CR=0,005 nhất quán; biến thể CR=0,422 chặn Áp dụng, nêu cặp mâu thuẫn nhất); ảnh đã duyệt.
+Task 7: complete — FrmBanDoThichNghi + 4 UserControl (UcTaoLopTieuChi, UcChuanHoa, UcRangBuoc, UcChongXep) + FrmLuaChonPhuongAn; thêm nút DSL Uc; ảnh 4 tab + form xếp hạng đã duyệt.
+Ruling: Radio trong Flow riêng thì không loại trừ nhau — đã sửa các hàng Radio đơn thành control trực tiếp trong TLP (FrmThemDuLieu) — các form khác dùng một Flow chung hoặc TLP.
+Task 8: complete — FrmSoSanhKichBan (2 tab), FrmPhamViPhucVu, FrmXuatBaoCao; check_coverage.py PASS (40 đơn vị UC + 42 chức năng); khoảng hở UC09.3/NT-25 được phát hiện bởi test và khai báo vào FrmMain (thanh Biên tập + hộp thoại xác nhận xóa); build.py --strict sạch (không điều hướng nào bị bỏ).
+Ruling: giảm chiều cao form lớn xuống ≤ 700 (FrmMain 1280×700, các form phân tích ≤ 680) — màn 1366×768 chỉ có ~728 px khả dụng — nếu sai: form hơi chật trên màn lớn, vẫn co giãn được.
+Smoke (shots.ps1, toàn bộ): 52 OK / 0 lỗi / 0 bỏ qua (43 form + biến thể).
+Task 9: complete — shots.ps1 (smoke + chụp 52 ảnh 2x), behavior.ps1 (12 kiểm tra: vai trò hai chiều, 7 tool window chỉ một bản, kích thước ≤ 1366×740; đã thử đột biến: bỏ dòng ẩn mnuBaoCao → test FAIL, khôi phục → PASS), report.py + validate_report.py → BaoCao_ThietKeGiaoDien.md (2.489 dòng, 56 hình, 17 mục UC, ma trận 40 đơn vị UC, bảng 42 chức năng).
+Final verification (session này): build.py --strict OK; check_coverage OK (0 thiếu); MSBuild Debug + Release exit 0, 0 cảnh báo, 0 lỗi; shots -SmokeOnly 52/52; behavior 12/12; validate_report OK.
+Final review: self-review (no subagent tool) — không có tệp code-reviewer chạy bởi subagent; tự rà soát: (1) không còn tham chiếu Form1; (2) X.cs không bị ghi đè khi chạy lại (đã thử); (3) Designer sinh lại sạch (đã thử chèn rác); (4) chưa mở bằng Visual Studio Designer; (5) đường lỗi "không có giấy phép" mới thử qua giao diện FrmKhoiDong.Create(true), chưa thử điều kiện thật (máy có giấy phép).
+Ruling: Hình 3.x bắt đầu từ 3.2 (3.1 là sơ đồ use case của SRS); form phủ UC ở mục khác chỉ được nhắc, không lặp lại mô tả.
+Final: minor (deferred): FrmMain.resx còn trạng thái axToolbarControl1 cũ (vô hại).
+Final: minor (deferred): các ô chọn màu (Button) chưa có hộp thoại chọn màu nối sẵn.

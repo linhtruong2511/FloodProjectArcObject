@@ -1,0 +1,683 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{264305A8-6873-48AB-A8EF-50CE7D2CFDAD}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>FloodProject</RootNamespace>
+    <AssemblyName>FloodProject</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="ESRI.ArcGIS.3DAnalyst, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.AxControls, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86, processorArchitecture=MSIL" />
+    <Reference Include="ESRI.ArcGIS.Carto, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.Controls, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.Display, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.Geometry, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.GlobeCore, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.Output, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.System, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.SystemUI, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.Version, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86" />
+    <Reference Include="stdole, Version=7.0.3300.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Deployment" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Windows.Forms.DataVisualization" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="Forms\FormHub.cs" />
+    <Compile Include="Forms\AppIcons.cs" />
+    <Compile Include="LicenseInitializer.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Services\MapDocumentService.cs" />
+    <EmbeddedResource Include="FrmMain.resx">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <None Include="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <Compile Include="Properties\Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- UIGEN:BEGIN -->
+    <EmbeddedResource Include="Resources\Icons\AddContent.png">
+      <LogicalName>FloodProject.Icons.AddContent.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\AttributesWindow.png">
+      <LogicalName>FloodProject.Icons.AttributesWindow.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditRedo.png">
+      <LogicalName>FloodProject.Icons.EditRedo.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditUndo.png">
+      <LogicalName>FloodProject.Icons.EditUndo.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingBuffer.png">
+      <LogicalName>FloodProject.Icons.EditingBuffer.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingEditTool.png">
+      <LogicalName>FloodProject.Icons.EditingEditTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingEditVertices.png">
+      <LogicalName>FloodProject.Icons.EditingEditVertices.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingLineTool.png">
+      <LogicalName>FloodProject.Icons.EditingLineTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingPointTool.png">
+      <LogicalName>FloodProject.Icons.EditingPointTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingPolygonTool.png">
+      <LogicalName>FloodProject.Icons.EditingPolygonTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingSaveEdits.png">
+      <LogicalName>FloodProject.Icons.EditingSaveEdits.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingStartEditing.png">
+      <LogicalName>FloodProject.Icons.EditingStartEditing.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\EditingStopEditing.png">
+      <LogicalName>FloodProject.Icons.EditingStopEditing.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\ElementPolygon.png">
+      <LogicalName>FloodProject.Icons.ElementPolygon.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\ExcelXLSFile.png">
+      <LogicalName>FloodProject.Icons.ExcelXLSFile.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericAddGreen.png">
+      <LogicalName>FloodProject.Icons.GenericAddGreen.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericCalculator.png">
+      <LogicalName>FloodProject.Icons.GenericCalculator.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericDeleteBlack.png">
+      <LogicalName>FloodProject.Icons.GenericDeleteBlack.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericDeleteRed.png">
+      <LogicalName>FloodProject.Icons.GenericDeleteRed.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericExtent.png">
+      <LogicalName>FloodProject.Icons.GenericExtent.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericOpen.png">
+      <LogicalName>FloodProject.Icons.GenericOpen.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericOptions.png">
+      <LogicalName>FloodProject.Icons.GenericOptions.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericProperties.png">
+      <LogicalName>FloodProject.Icons.GenericProperties.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\GenericSave.png">
+      <LogicalName>FloodProject.Icons.GenericSave.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\IdentifyTool.png">
+      <LogicalName>FloodProject.Icons.IdentifyTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\LayerExportToFile.png">
+      <LogicalName>FloodProject.Icons.LayerExportToFile.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\LayoutZoomNextExtent.png">
+      <LogicalName>FloodProject.Icons.LayoutZoomNextExtent.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\LayoutZoomPreviousExtent.png">
+      <LogicalName>FloodProject.Icons.LayoutZoomPreviousExtent.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\Legend.png">
+      <LogicalName>FloodProject.Icons.Legend.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\LocationMoveTo.png">
+      <LogicalName>FloodProject.Icons.LocationMoveTo.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\MapNew.png">
+      <LogicalName>FloodProject.Icons.MapNew.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\MapOpen.png">
+      <LogicalName>FloodProject.Icons.MapOpen.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\MeasureTool.png">
+      <LogicalName>FloodProject.Icons.MeasureTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\NorthArrow.png">
+      <LogicalName>FloodProject.Icons.NorthArrow.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\PageAndPrintSetup.png">
+      <LogicalName>FloodProject.Icons.PageAndPrintSetup.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\PanTool.png">
+      <LogicalName>FloodProject.Icons.PanTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\ScaleBar.png">
+      <LogicalName>FloodProject.Icons.ScaleBar.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\SelectionClearSelected.png">
+      <LogicalName>FloodProject.Icons.SelectionClearSelected.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\SelectionSelectAll.png">
+      <LogicalName>FloodProject.Icons.SelectionSelectAll.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\SelectionSelectTool.png">
+      <LogicalName>FloodProject.Icons.SelectionSelectTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\SelectionZoomToSelected.png">
+      <LogicalName>FloodProject.Icons.SelectionZoomToSelected.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\Title.png">
+      <LogicalName>FloodProject.Icons.Title.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\ZoomFullExtent.png">
+      <LogicalName>FloodProject.Icons.ZoomFullExtent.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\ZoomInTool.png">
+      <LogicalName>FloodProject.Icons.ZoomInTool.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Icons\ZoomOutTool.png">
+      <LogicalName>FloodProject.Icons.ZoomOutTool.png</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="FrmMain.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmMain.Designer.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmMain.Demo.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Shell\FrmSplash.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Shell\FrmSplash.Designer.cs">
+      <DependentUpon>FrmSplash.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Shell\FrmSplash.Demo.cs">
+      <DependentUpon>FrmSplash.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Shell\FrmOverviewMap.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Shell\FrmOverviewMap.Designer.cs">
+      <DependentUpon>FrmOverviewMap.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Shell\FrmOverviewMap.Demo.cs">
+      <DependentUpon>FrmOverviewMap.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAddData.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAddData.Designer.cs">
+      <DependentUpon>FrmAddData.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmAddData.Demo.cs">
+      <DependentUpon>FrmAddData.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCrsWarning.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCrsWarning.Designer.cs">
+      <DependentUpon>FrmCrsWarning.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmCrsWarning.Demo.cs">
+      <DependentUpon>FrmCrsWarning.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmRenameLayer.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmRenameLayer.Designer.cs">
+      <DependentUpon>FrmRenameLayer.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmRenameLayer.Demo.cs">
+      <DependentUpon>FrmRenameLayer.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmScaleVisibility.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmScaleVisibility.Designer.cs">
+      <DependentUpon>FrmScaleVisibility.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmScaleVisibility.Demo.cs">
+      <DependentUpon>FrmScaleVisibility.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmLayerInfo.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmLayerInfo.Designer.cs">
+      <DependentUpon>FrmLayerInfo.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmLayerInfo.Demo.cs">
+      <DependentUpon>FrmLayerInfo.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmVectorSymbology.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmVectorSymbology.Designer.cs">
+      <DependentUpon>FrmVectorSymbology.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmVectorSymbology.Demo.cs">
+      <DependentUpon>FrmVectorSymbology.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmLayerLabels.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmLayerLabels.Designer.cs">
+      <DependentUpon>FrmLayerLabels.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmLayerLabels.Demo.cs">
+      <DependentUpon>FrmLayerLabels.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmRasterSymbology.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmRasterSymbology.Designer.cs">
+      <DependentUpon>FrmRasterSymbology.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmRasterSymbology.Demo.cs">
+      <DependentUpon>FrmRasterSymbology.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAttributeTable.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAttributeTable.Designer.cs">
+      <DependentUpon>FrmAttributeTable.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmAttributeTable.Demo.cs">
+      <DependentUpon>FrmAttributeTable.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAddField.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAddField.Designer.cs">
+      <DependentUpon>FrmAddField.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmAddField.Demo.cs">
+      <DependentUpon>FrmAddField.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCalculateGeometry.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCalculateGeometry.Designer.cs">
+      <DependentUpon>FrmCalculateGeometry.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmCalculateGeometry.Demo.cs">
+      <DependentUpon>FrmCalculateGeometry.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmEditAttributes.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmEditAttributes.Designer.cs">
+      <DependentUpon>FrmEditAttributes.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmEditAttributes.Demo.cs">
+      <DependentUpon>FrmEditAttributes.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAttributeQuery.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAttributeQuery.Designer.cs">
+      <DependentUpon>FrmAttributeQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmAttributeQuery.Demo.cs">
+      <DependentUpon>FrmAttributeQuery.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmSpatialQuery.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmSpatialQuery.Designer.cs">
+      <DependentUpon>FrmSpatialQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmSpatialQuery.Demo.cs">
+      <DependentUpon>FrmSpatialQuery.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmStatistics.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmStatistics.Designer.cs">
+      <DependentUpon>FrmStatistics.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmStatistics.Demo.cs">
+      <DependentUpon>FrmStatistics.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmQueryResult.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmQueryResult.Designer.cs">
+      <DependentUpon>FrmQueryResult.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmQueryResult.Demo.cs">
+      <DependentUpon>FrmQueryResult.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmExportTable.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmExportTable.Designer.cs">
+      <DependentUpon>FrmExportTable.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmExportTable.Demo.cs">
+      <DependentUpon>FrmExportTable.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmExportResult.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmExportResult.Designer.cs">
+      <DependentUpon>FrmExportResult.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmExportResult.Demo.cs">
+      <DependentUpon>FrmExportResult.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmIdentify.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmIdentify.Designer.cs">
+      <DependentUpon>FrmIdentify.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmIdentify.Demo.cs">
+      <DependentUpon>FrmIdentify.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmDrawGraphics.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmDrawGraphics.Designer.cs">
+      <DependentUpon>FrmDrawGraphics.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmDrawGraphics.Demo.cs">
+      <DependentUpon>FrmDrawGraphics.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmMeasure.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmMeasure.Designer.cs">
+      <DependentUpon>FrmMeasure.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmMeasure.Demo.cs">
+      <DependentUpon>FrmMeasure.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmStartEditing.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmStartEditing.Designer.cs">
+      <DependentUpon>FrmStartEditing.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmStartEditing.Demo.cs">
+      <DependentUpon>FrmStartEditing.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmGeometryOperations.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmGeometryOperations.Designer.cs">
+      <DependentUpon>FrmGeometryOperations.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmGeometryOperations.Demo.cs">
+      <DependentUpon>FrmGeometryOperations.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmPageSetup.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmPageSetup.Designer.cs">
+      <DependentUpon>FrmPageSetup.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmPageSetup.Demo.cs">
+      <DependentUpon>FrmPageSetup.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmExportMap.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmExportMap.Designer.cs">
+      <DependentUpon>FrmExportMap.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmExportMap.Demo.cs">
+      <DependentUpon>FrmExportMap.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCriteriaManager.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCriteriaManager.Designer.cs">
+      <DependentUpon>FrmCriteriaManager.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmCriteriaManager.Demo.cs">
+      <DependentUpon>FrmCriteriaManager.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCriterion.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCriterion.Designer.cs">
+      <DependentUpon>FrmCriterion.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmCriterion.Demo.cs">
+      <DependentUpon>FrmCriterion.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAnalysisEnvironment.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAnalysisEnvironment.Designer.cs">
+      <DependentUpon>FrmAnalysisEnvironment.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmAnalysisEnvironment.Demo.cs">
+      <DependentUpon>FrmAnalysisEnvironment.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmSaveScenario.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmSaveScenario.Designer.cs">
+      <DependentUpon>FrmSaveScenario.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmSaveScenario.Demo.cs">
+      <DependentUpon>FrmSaveScenario.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmOpenScenario.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmOpenScenario.Designer.cs">
+      <DependentUpon>FrmOpenScenario.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmOpenScenario.Demo.cs">
+      <DependentUpon>FrmOpenScenario.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAhpWeights.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmAhpWeights.Designer.cs">
+      <DependentUpon>FrmAhpWeights.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmAhpWeights.Demo.cs">
+      <DependentUpon>FrmAhpWeights.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\UcCreateCriterionLayer.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UcCreateCriterionLayer.Designer.cs">
+      <DependentUpon>UcCreateCriterionLayer.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\UcCreateCriterionLayer.Demo.cs">
+      <DependentUpon>UcCreateCriterionLayer.cs</DependentUpon>
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UcStandardize.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UcStandardize.Designer.cs">
+      <DependentUpon>UcStandardize.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\UcStandardize.Demo.cs">
+      <DependentUpon>UcStandardize.cs</DependentUpon>
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UcConstraints.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UcConstraints.Designer.cs">
+      <DependentUpon>UcConstraints.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\UcConstraints.Demo.cs">
+      <DependentUpon>UcConstraints.cs</DependentUpon>
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UcOverlay.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UcOverlay.Designer.cs">
+      <DependentUpon>UcOverlay.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\UcOverlay.Demo.cs">
+      <DependentUpon>UcOverlay.cs</DependentUpon>
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmSuitabilityMap.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmSuitabilityMap.Designer.cs">
+      <DependentUpon>FrmSuitabilityMap.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmSuitabilityMap.Demo.cs">
+      <DependentUpon>FrmSuitabilityMap.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmOptionSelection.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmOptionSelection.Designer.cs">
+      <DependentUpon>FrmOptionSelection.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmOptionSelection.Demo.cs">
+      <DependentUpon>FrmOptionSelection.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCompareScenarios.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmCompareScenarios.Designer.cs">
+      <DependentUpon>FrmCompareScenarios.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmCompareScenarios.Demo.cs">
+      <DependentUpon>FrmCompareScenarios.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmServiceArea.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmServiceArea.Designer.cs">
+      <DependentUpon>FrmServiceArea.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmServiceArea.Demo.cs">
+      <DependentUpon>FrmServiceArea.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmExportReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FrmExportReport.Designer.cs">
+      <DependentUpon>FrmExportReport.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\FrmExportReport.Demo.cs">
+      <DependentUpon>FrmExportReport.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <!-- UIGEN:END -->
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
