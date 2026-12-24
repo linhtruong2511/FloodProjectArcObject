@@ -79,7 +79,7 @@ namespace FloodProject.Forms
             this.rdoThreshold.CheckedChanged += (s, e) => UpdateThresholdControlState();
             this.btnRun.Click += BtnRun_Click;
             this.btnZoomIn.Click += BtnZoomIn_Click;
-            this.btnExtent.Click += (s, e) => FormHub.ShowDialogOf<FrmServiceArea>(this);
+            this.btnExtent.Click += BtnExtent_Click;
             this.btnExport.Click += BtnExport_Click;
             this.btnClose.Click += (s, e) => this.Close();
 
@@ -418,6 +418,28 @@ namespace FloodProject.Forms
             {
                 try { _flashGeometry?.Invoke(poly); } catch { }
                 ArcComHelper.ReleaseComObject(poly);
+            }
+        }
+
+        private void BtnExtent_Click(object sender, EventArgs e)
+        {
+            CandidateOption opt = GetSelectedOption();
+            if (opt == null)
+            {
+                MessageHelper.Info(this, "Vui lòng chọn một phương án trong bảng xếp hạng trước khi xác định phạm vi phục vụ.", "Chọn phương án");
+                return;
+            }
+
+            string baseGdbFallback = FindBaseGdbNearMap(_session != null ? _session.Map : null);
+            using (var form = new FrmServiceArea(
+                _session,
+                _activeView,
+                opt,
+                _cachedGdbPath,
+                baseGdbFallback,
+                _onMapChanged))
+            {
+                form.ShowDialog(this);
             }
         }
 

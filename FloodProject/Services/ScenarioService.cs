@@ -88,6 +88,79 @@ namespace FloodProject.Services
 
         [XmlElement("ketQuaPhuongAn")]
         public OptionSelectionXmlDto OptionSelection { get; set; }
+
+        [XmlArray("phamViPhucVu")]
+        [XmlArrayItem("PhamVi")]
+        public List<ServiceAreaXmlDto> ServiceAreas { get; set; } = new List<ServiceAreaXmlDto>();
+    }
+
+    public sealed class ServiceAreaXmlDto
+    {
+        [XmlElement("maPhuongAn")]
+        public string OptionCode { get; set; }
+
+        [XmlElement("phuongPhap")]
+        public string MethodCode { get; set; }
+
+        [XmlElement("tenPhuongPhap")]
+        public string MethodDisplay { get; set; }
+
+        [XmlElement("banKinh_m")]
+        public double RadiusMeters { get; set; }
+
+        [XmlElement("dienTichPA_km2")]
+        public double OptionAreaKm2 { get; set; }
+
+        [XmlElement("dienTichPA_ha")]
+        public double OptionAreaHa { get; set; }
+
+        [XmlElement("dienTichHienCo_km2")]
+        public double ExistingAreaKm2 { get; set; }
+
+        [XmlElement("dienTichHienCo_ha")]
+        public double ExistingAreaHa { get; set; }
+
+        [XmlElement("dienTichTangThem_km2")]
+        public double AddedAreaKm2 { get; set; }
+
+        [XmlElement("dienTichTangThem_ha")]
+        public double AddedAreaHa { get; set; }
+
+        [XmlElement("phanTramTangThem")]
+        public double AddedAreaPercent { get; set; }
+
+        [XmlElement("soNhaPA")]
+        public long OptionHouseholds { get; set; }
+
+        [XmlElement("danSoPA")]
+        public double OptionPopulation { get; set; }
+
+        [XmlElement("soNhaNgapPA")]
+        public long OptionFloodedHouseholds { get; set; }
+
+        [XmlElement("soNhaHienCo")]
+        public long ExistingHouseholds { get; set; }
+
+        [XmlElement("danSoHienCo")]
+        public double ExistingPopulation { get; set; }
+
+        [XmlElement("soNhaNgapHienCo")]
+        public long ExistingFloodedHouseholds { get; set; }
+
+        [XmlElement("soNhaTangThem")]
+        public long AddedHouseholds { get; set; }
+
+        [XmlElement("danSoTangThem")]
+        public double AddedPopulation { get; set; }
+
+        [XmlElement("soNhaNgapTangThem")]
+        public long AddedFloodedHouseholds { get; set; }
+
+        [XmlElement("duongDanLop")]
+        public string FeatureClassPath { get; set; }
+
+        [XmlElement("thoiGianTinh")]
+        public string ComputedAt { get; set; }
     }
 
     public sealed class OptionSelectionXmlDto
@@ -1022,7 +1095,37 @@ namespace FloodProject.Services
                 { "tieuChi", criteriaList },
                 { "ahp", ahpObject },
                 { "ketQuaThichNghi", suitabilityObject },
-                { "ketQuaPhuongAn", optionSelectionObject }
+                { "ketQuaPhuongAn", optionSelectionObject },
+                {
+                    "phamViPhucVu",
+                    (scenario.ServiceAreas ?? new List<ServiceAreaResult>())
+                        .Select(sa => new Dictionary<string, object>
+                        {
+                            { "maPhuongAn", sa.OptionCode ?? string.Empty },
+                            { "phuongPhap", sa.MethodCode ?? "VungDem" },
+                            { "tenPhuongPhap", sa.MethodDisplay ?? string.Empty },
+                            { "banKinh_m", sa.RadiusMeters },
+                            { "dienTichPA_km2", sa.OptionAreaKm2 },
+                            { "dienTichPA_ha", sa.OptionAreaHa },
+                            { "dienTichHienCo_km2", sa.ExistingAreaKm2 },
+                            { "dienTichHienCo_ha", sa.ExistingAreaHa },
+                            { "dienTichTangThem_km2", sa.AddedAreaKm2 },
+                            { "dienTichTangThem_ha", sa.AddedAreaHa },
+                            { "phanTramTangThem", sa.AddedAreaPercent },
+                            { "soNhaPA", sa.OptionHouseholds },
+                            { "danSoPA", sa.OptionPopulation },
+                            { "soNhaNgapPA", sa.OptionFloodedHouseholds },
+                            { "soNhaHienCo", sa.ExistingHouseholds },
+                            { "danSoHienCo", sa.ExistingPopulation },
+                            { "soNhaNgapHienCo", sa.ExistingFloodedHouseholds },
+                            { "soNhaTangThem", sa.AddedHouseholds },
+                            { "danSoTangThem", sa.AddedPopulation },
+                            { "soNhaNgapTangThem", sa.AddedFloodedHouseholds },
+                            { "duongDanLop", sa.FeatureClassPath ?? string.Empty },
+                            { "thoiGianTinh", sa.ComputedAt.HasValue ? sa.ComputedAt.Value.ToString("o", CultureInfo.InvariantCulture) : null }
+                        })
+                        .ToList()
+                }
             };
         }
 
@@ -1299,6 +1402,51 @@ namespace FloodProject.Services
                 scenario.OptionSelection = optSel;
             }
 
+            object rawSa;
+            if (root.TryGetValue("phamViPhucVu", out rawSa) && rawSa is IList && ((IList)rawSa).Count > 0)
+            {
+                scenario.ServiceAreas = new List<ServiceAreaResult>();
+                foreach (object item in (IList)rawSa)
+                {
+                    var sd = item as Dictionary<string, object>;
+                    if (sd == null) continue;
+                    DateTime saDate;
+                    DateTime? parsedSaDate = null;
+                    string saStr = ReadString(sd, "thoiGianTinh");
+                    if (!string.IsNullOrEmpty(saStr) &&
+                        DateTime.TryParse(saStr, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out saDate))
+                    {
+                        parsedSaDate = saDate;
+                    }
+
+                    scenario.ServiceAreas.Add(new ServiceAreaResult
+                    {
+                        OptionCode = ReadString(sd, "maPhuongAn"),
+                        MethodCode = ReadString(sd, "phuongPhap") ?? "VungDem",
+                        MethodDisplay = ReadString(sd, "tenPhuongPhap") ?? "Vùng đệm theo bán kính",
+                        RadiusMeters = ReadDouble(sd, "banKinh_m", 2000.0),
+                        OptionAreaKm2 = ReadDouble(sd, "dienTichPA_km2", 0.0),
+                        OptionAreaHa = ReadDouble(sd, "dienTichPA_ha", 0.0),
+                        ExistingAreaKm2 = ReadDouble(sd, "dienTichHienCo_km2", 0.0),
+                        ExistingAreaHa = ReadDouble(sd, "dienTichHienCo_ha", 0.0),
+                        AddedAreaKm2 = ReadDouble(sd, "dienTichTangThem_km2", 0.0),
+                        AddedAreaHa = ReadDouble(sd, "dienTichTangThem_ha", 0.0),
+                        AddedAreaPercent = ReadDouble(sd, "phanTramTangThem", 0.0),
+                        OptionHouseholds = (long)ReadDouble(sd, "soNhaPA", 0.0),
+                        OptionPopulation = ReadDouble(sd, "danSoPA", 0.0),
+                        OptionFloodedHouseholds = (long)ReadDouble(sd, "soNhaNgapPA", 0.0),
+                        ExistingHouseholds = (long)ReadDouble(sd, "soNhaHienCo", 0.0),
+                        ExistingPopulation = ReadDouble(sd, "danSoHienCo", 0.0),
+                        ExistingFloodedHouseholds = (long)ReadDouble(sd, "soNhaNgapHienCo", 0.0),
+                        AddedHouseholds = (long)ReadDouble(sd, "soNhaTangThem", 0.0),
+                        AddedPopulation = ReadDouble(sd, "danSoTangThem", 0.0),
+                        AddedFloodedHouseholds = (long)ReadDouble(sd, "soNhaNgapTangThem", 0.0),
+                        FeatureClassPath = ReadString(sd, "duongDanLop") ?? string.Empty,
+                        ComputedAt = parsedSaDate
+                    });
+                }
+            }
+
             return scenario;
         }
 
@@ -1457,6 +1605,37 @@ namespace FloodProject.Services
                         })
                         .ToList()
                 };
+            }
+
+            if (scenario.ServiceAreas != null && scenario.ServiceAreas.Count > 0)
+            {
+                dto.ServiceAreas = scenario.ServiceAreas
+                    .Select(sa => new ServiceAreaXmlDto
+                    {
+                        OptionCode = sa.OptionCode ?? string.Empty,
+                        MethodCode = sa.MethodCode ?? "VungDem",
+                        MethodDisplay = sa.MethodDisplay ?? string.Empty,
+                        RadiusMeters = sa.RadiusMeters,
+                        OptionAreaKm2 = sa.OptionAreaKm2,
+                        OptionAreaHa = sa.OptionAreaHa,
+                        ExistingAreaKm2 = sa.ExistingAreaKm2,
+                        ExistingAreaHa = sa.ExistingAreaHa,
+                        AddedAreaKm2 = sa.AddedAreaKm2,
+                        AddedAreaHa = sa.AddedAreaHa,
+                        AddedAreaPercent = sa.AddedAreaPercent,
+                        OptionHouseholds = sa.OptionHouseholds,
+                        OptionPopulation = sa.OptionPopulation,
+                        OptionFloodedHouseholds = sa.OptionFloodedHouseholds,
+                        ExistingHouseholds = sa.ExistingHouseholds,
+                        ExistingPopulation = sa.ExistingPopulation,
+                        ExistingFloodedHouseholds = sa.ExistingFloodedHouseholds,
+                        AddedHouseholds = sa.AddedHouseholds,
+                        AddedPopulation = sa.AddedPopulation,
+                        AddedFloodedHouseholds = sa.AddedFloodedHouseholds,
+                        FeatureClassPath = sa.FeatureClassPath ?? string.Empty,
+                        ComputedAt = sa.ComputedAt.HasValue ? sa.ComputedAt.Value.ToString("o", CultureInfo.InvariantCulture) : null
+                    })
+                    .ToList();
             }
 
             return dto;
@@ -1640,6 +1819,48 @@ namespace FloodProject.Services
                         })
                         .ToList()
                 };
+            }
+
+            if (dto.ServiceAreas != null && dto.ServiceAreas.Count > 0)
+            {
+                scenario.ServiceAreas = dto.ServiceAreas
+                    .Select(sa =>
+                    {
+                        DateTime saDate;
+                        DateTime? parsedSaDate = null;
+                        if (!string.IsNullOrEmpty(sa.ComputedAt) &&
+                            DateTime.TryParse(sa.ComputedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out saDate))
+                        {
+                            parsedSaDate = saDate;
+                        }
+
+                        return new ServiceAreaResult
+                        {
+                            OptionCode = sa.OptionCode ?? string.Empty,
+                            MethodCode = sa.MethodCode ?? "VungDem",
+                            MethodDisplay = sa.MethodDisplay ?? "Vùng đệm theo bán kính",
+                            RadiusMeters = sa.RadiusMeters,
+                            OptionAreaKm2 = sa.OptionAreaKm2,
+                            OptionAreaHa = sa.OptionAreaHa,
+                            ExistingAreaKm2 = sa.ExistingAreaKm2,
+                            ExistingAreaHa = sa.ExistingAreaHa,
+                            AddedAreaKm2 = sa.AddedAreaKm2,
+                            AddedAreaHa = sa.AddedAreaHa,
+                            AddedAreaPercent = sa.AddedAreaPercent,
+                            OptionHouseholds = sa.OptionHouseholds,
+                            OptionPopulation = sa.OptionPopulation,
+                            OptionFloodedHouseholds = sa.OptionFloodedHouseholds,
+                            ExistingHouseholds = sa.ExistingHouseholds,
+                            ExistingPopulation = sa.ExistingPopulation,
+                            ExistingFloodedHouseholds = sa.ExistingFloodedHouseholds,
+                            AddedHouseholds = sa.AddedHouseholds,
+                            AddedPopulation = sa.AddedPopulation,
+                            AddedFloodedHouseholds = sa.AddedFloodedHouseholds,
+                            FeatureClassPath = sa.FeatureClassPath ?? string.Empty,
+                            ComputedAt = parsedSaDate
+                        };
+                    })
+                    .ToList();
             }
 
             return scenario;

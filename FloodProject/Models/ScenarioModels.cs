@@ -295,6 +295,33 @@ namespace FloodProject.Models
         public DateTime? ComputedAt { get; set; }
     }
 
+    /// <summary>Kết quả xác định phạm vi phục vụ của một phương án và so sánh với CoSoHienCo (UC16 / SRS Bảng 2.17).</summary>
+    public sealed class ServiceAreaResult
+    {
+        public string OptionCode { get; set; } = string.Empty;
+        public string MethodCode { get; set; } = "VungDem";
+        public string MethodDisplay { get; set; } = "Vùng đệm theo bán kính";
+        public double RadiusMeters { get; set; } = 2000.0;
+        public double OptionAreaKm2 { get; set; }
+        public double OptionAreaHa { get; set; }
+        public double ExistingAreaKm2 { get; set; }
+        public double ExistingAreaHa { get; set; }
+        public double AddedAreaKm2 { get; set; }
+        public double AddedAreaHa { get; set; }
+        public double AddedAreaPercent { get; set; }
+        public long OptionHouseholds { get; set; }
+        public double OptionPopulation { get; set; }
+        public long OptionFloodedHouseholds { get; set; }
+        public long ExistingHouseholds { get; set; }
+        public double ExistingPopulation { get; set; }
+        public long ExistingFloodedHouseholds { get; set; }
+        public long AddedHouseholds { get; set; }
+        public double AddedPopulation { get; set; }
+        public long AddedFloodedHouseholds { get; set; }
+        public string FeatureClassPath { get; set; } = string.Empty;
+        public DateTime? ComputedAt { get; set; }
+    }
+
     /// <summary>Kịch bản phân tích trung tâm (SRS mục 2.8, 3.1.4).</summary>
     public sealed class Scenario
     {
@@ -319,6 +346,9 @@ namespace FloodProject.Models
 
         /// <summary>Kết quả lựa chọn và xếp hạng phương án đã tính ở UC14 (VungUngVien, bảng xếp hạng).</summary>
         public OptionSelectionResult OptionSelection { get; set; }
+
+        /// <summary>Danh sách kết quả phạm vi phục vụ theo từng phương án đã chạy UC16 (PhamViPhucVu).</summary>
+        public List<ServiceAreaResult> ServiceAreas { get; set; } = new List<ServiceAreaResult>();
 
         public string DisplayTitle
         {

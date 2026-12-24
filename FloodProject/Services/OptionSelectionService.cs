@@ -1078,7 +1078,7 @@ namespace FloodProject.Services
             }
         }
 
-        private struct DwellingPoint
+        internal struct DwellingPoint
         {
             public double X;
             public double Y;
@@ -1086,19 +1086,19 @@ namespace FloodProject.Services
             public bool IsFlooded;
         }
 
-        private struct RoadSegment
+        internal struct RoadSegment
         {
             public double X1, Y1, X2, Y2;
         }
 
-        private sealed class FloodPolyCache
+        internal sealed class FloodPolyCache
         {
             public double MinX, MinY, MaxX, MaxY;
             public List<double[]> RingsX = new List<double[]>();
             public List<double[]> RingsY = new List<double[]>();
         }
 
-        private sealed class SpatialBucketGrid<T>
+        internal sealed class SpatialBucketGrid<T>
         {
             private readonly double _cellSize;
             private readonly Dictionary<long, List<T>> _buckets = new Dictionary<long, List<T>>();
@@ -1642,7 +1642,62 @@ namespace FloodProject.Services
             return 0.0;
         }
 
-        private static double PointToSegmentDistSq(double px, double py, double x1, double y1, double x2, double y2)
+        internal static SpatialBucketGrid<DwellingPoint> GetOrLoadDwellingGrid(
+            IMap map,
+            string baseGdbPathFallback,
+            Action<string> progressCallback,
+            out string warningMessage)
+        {
+            warningMessage = string.Empty;
+            IFeatureClass dwellingFc = OpenFeatureClassByName(map, "DanCu", baseGdbPathFallback, out bool closeDwelling);
+            IFeatureClass floodFc = OpenFeatureClassByName(map, "VungNgapLichSu", baseGdbPathFallback, out bool closeFlood);
+            try
+            {
+                SpatialBucketGrid<FloodPolyCache> floodGrid = null;
+                string floodKey = BuildFeatureClassCacheKey(floodFc);
+                if (floodFc != null)
+                {
+                    if (_cachedFloodGrid != null && string.Equals(_cachedFloodKey, floodKey, StringComparison.OrdinalIgnoreCase))
+                    {
+                        floodGrid = _cachedFloodGrid;
+                    }
+                    else
+                    {
+                        progressCallback?.Invoke("Đang nạp vùng ngập lịch sử...");
+                        floodGrid = LoadFloodPolygonsIntoGrid(floodFc, 500.0);
+                        _cachedFloodGrid = floodGrid;
+                        _cachedFloodKey = floodKey;
+                        _cachedDwellingGrid = null;
+                        _cachedDwellingKey = null;
+                    }
+                }
+
+                if (dwellingFc == null)
+                {
+                    warningMessage = "Không tìm thấy lớp DanCu; số hộ/dân phục vụ tạm ghi 0.";
+                    return null;
+                }
+
+                string dwellingKey = BuildFeatureClassCacheKey(dwellingFc) + "|" + floodKey;
+                if (_cachedDwellingGrid != null && string.Equals(_cachedDwellingKey, dwellingKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    return _cachedDwellingGrid;
+                }
+
+                progressCallback?.Invoke("Đang nạp dữ liệu nhà ở (DanCu) — lần đầu có thể mất ~30 giây...");
+                SpatialBucketGrid<DwellingPoint> dwellingGrid = LoadDwellingsIntoGrid(dwellingFc, floodGrid, 500.0);
+                _cachedDwellingGrid = dwellingGrid;
+                _cachedDwellingKey = dwellingKey;
+                return dwellingGrid;
+            }
+            finally
+            {
+                if (closeDwelling) ReleaseWorkspaceOfFeatureClass(dwellingFc);
+                if (closeFlood) ReleaseWorkspaceOfFeatureClass(floodFc);
+            }
+        }
+
+        internal static double PointToSegmentDistSq(double px, double py, double x1, double y1, double x2, double y2)
         {
             double dx = x2 - x1;
             double dy = y2 - y1;
@@ -1819,7 +1874,7 @@ namespace FloodProject.Services
                 string.Empty);
         }
 
-        private static void AddField(IFieldsEdit fieldsEdit, string name, esriFieldType type, int length, bool nullable)
+        internal static void AddField(IFieldsEdit fieldsEdit, string name, esriFieldType type, int length, bool nullable)
         {
             var field = new FieldClass();
             var edit = (IFieldEdit)field;
@@ -1863,7 +1918,7 @@ namespace FloodProject.Services
             return StandardizationService.ReadRaster(slopePath, out err);
         }
 
-        private static IFeatureClass OpenFeatureClassByName(
+        internal static IFeatureClass OpenFeatureClassByName(
             IMap map,
             string layerName,
             string baseGdbPathFallback,
@@ -1903,7 +1958,7 @@ namespace FloodProject.Services
             return null;
         }
 
-        private static void ReleaseWorkspaceOfFeatureClass(IFeatureClass fc)
+        internal static void ReleaseWorkspaceOfFeatureClass(IFeatureClass fc)
         {
             if (fc == null) return;
             try
@@ -1919,7 +1974,7 @@ namespace FloodProject.Services
             }
         }
 
-        private static IFeatureLayer FindFeatureLayerByName(IMap map, string name)
+        internal static IFeatureLayer FindFeatureLayerByName(IMap map, string name)
         {
             return AnalysisEnvironmentService.FindLayerByName(map, name) as IFeatureLayer;
         }
