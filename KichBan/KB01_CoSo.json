@@ -1,0 +1,437 @@
+{
+  "maKichBan": "KB01",
+  "tenKichBan": "Cơ sở",
+  "trangThai": "Moi",
+  "canTinhLaiTrongSo": false,
+  "ngayLuu": "2026-12-24T20:36:07.9561030+07:00",
+  "moiTruong": {
+    "lopPhamVi": "RanhGioiNghienCuu",
+    "lopMatNa": "RanhGioiNghienCuu",
+    "lopCanLuoi": "DEM_30m",
+    "kichThuocO_m": 30,
+    "heToaDo": "EPSG:3405",
+    "tenHeToaDo": "VN-2000 / UTM 48N (EPSG:3405)",
+    "thuMucKetQua": "C:\\Users\\ADMIN\\source\\repos\\FloodProject\\KetQua"
+  },
+  "thamSo": {
+    "banKinhPhucVu_m": 2000,
+    "dienTichToiThieu_m2": 5000,
+    "khoangDemAnToan_m": 0
+  },
+  "tieuChi": [
+    {
+      "ma": "RB01",
+      "ten": "Loại trừ vùng ngập lịch sử",
+      "loai": "RangBuoc",
+      "lopNguon": "VungNgapLichSu",
+      "boLoc": "",
+      "truongGiaTri": "",
+      "chieuTacDong": "Hai",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 1,
+          "diem": 0
+        },
+        {
+          "tuGiaTri": 1,
+          "denGiaTri": null,
+          "diem": 1
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "RB02",
+      "ten": "Hành lang an toàn sông, hồ",
+      "loai": "RangBuoc",
+      "lopNguon": "ThuyHe",
+      "boLoc": "",
+      "truongGiaTri": "",
+      "chieuTacDong": "Hai",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 100,
+          "diem": 0
+        },
+        {
+          "tuGiaTri": 100,
+          "denGiaTri": null,
+          "diem": 1
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "RB03",
+      "ten": "Loại trừ độ dốc quá lớn (\u003e 15°)",
+      "loai": "RangBuoc",
+      "lopNguon": "DoDoc_30m",
+      "boLoc": "",
+      "truongGiaTri": "",
+      "chieuTacDong": "Hai",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 15,
+          "diem": 1
+        },
+        {
+          "tuGiaTri": 15,
+          "denGiaTri": null,
+          "diem": 0
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "RB04",
+      "ten": "Loại trừ vùng cấm xây dựng",
+      "loai": "RangBuoc",
+      "lopNguon": "VungCam",
+      "boLoc": "",
+      "truongGiaTri": "",
+      "chieuTacDong": "Hai",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 1,
+          "diem": 0
+        },
+        {
+          "tuGiaTri": 1,
+          "denGiaTri": null,
+          "diem": 1
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "TC01",
+      "ten": "Khoảng cách đến trục giao thông chính không ngập",
+      "loai": "NhanTo",
+      "lopNguon": "GiaoThong",
+      "boLoc": "TrucChinh = 1 AND BiNgap = 0",
+      "truongGiaTri": "",
+      "chieuTacDong": "Hai",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 200,
+          "diem": 5
+        },
+        {
+          "tuGiaTri": 200,
+          "denGiaTri": 500,
+          "diem": 4
+        },
+        {
+          "tuGiaTri": 500,
+          "denGiaTri": 1000,
+          "diem": 3
+        },
+        {
+          "tuGiaTri": 1000,
+          "denGiaTri": 2000,
+          "diem": 2
+        },
+        {
+          "tuGiaTri": 2000,
+          "denGiaTri": null,
+          "diem": 1
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "TC02",
+      "ten": "Khoảng cách đến khu dân cư (nhà ở)",
+      "loai": "NhanTo",
+      "lopNguon": "DanCu",
+      "boLoc": "LaNhaO = 1",
+      "truongGiaTri": "",
+      "chieuTacDong": "Hai",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 300,
+          "diem": 5
+        },
+        {
+          "tuGiaTri": 300,
+          "denGiaTri": 600,
+          "diem": 4
+        },
+        {
+          "tuGiaTri": 600,
+          "denGiaTri": 1000,
+          "diem": 3
+        },
+        {
+          "tuGiaTri": 1000,
+          "denGiaTri": 2000,
+          "diem": 2
+        },
+        {
+          "tuGiaTri": 2000,
+          "denGiaTri": null,
+          "diem": 1
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "TC03",
+      "ten": "Khoảng cách đến biên vùng ngập lịch sử",
+      "loai": "NhanTo",
+      "lopNguon": "VungNgapLichSu",
+      "boLoc": "",
+      "truongGiaTri": "",
+      "chieuTacDong": "Hai",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 500,
+          "diem": 5
+        },
+        {
+          "tuGiaTri": 500,
+          "denGiaTri": 1000,
+          "diem": 4
+        },
+        {
+          "tuGiaTri": 1000,
+          "denGiaTri": 2000,
+          "diem": 3
+        },
+        {
+          "tuGiaTri": 2000,
+          "denGiaTri": 4000,
+          "diem": 2
+        },
+        {
+          "tuGiaTri": 4000,
+          "denGiaTri": null,
+          "diem": 1
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "TC04",
+      "ten": "Độ dốc địa hình",
+      "loai": "NhanTo",
+      "lopNguon": "DoDoc_30m",
+      "boLoc": "",
+      "truongGiaTri": "",
+      "chieuTacDong": "Hai",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 2,
+          "diem": 5
+        },
+        {
+          "tuGiaTri": 2,
+          "denGiaTri": 5,
+          "diem": 4
+        },
+        {
+          "tuGiaTri": 5,
+          "denGiaTri": 8,
+          "diem": 3
+        },
+        {
+          "tuGiaTri": 8,
+          "denGiaTri": 12,
+          "diem": 2
+        },
+        {
+          "tuGiaTri": 12,
+          "denGiaTri": null,
+          "diem": 1
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "TC05",
+      "ten": "Độ cao địa hình (DEM)",
+      "loai": "NhanTo",
+      "lopNguon": "DEM_30m",
+      "boLoc": "",
+      "truongGiaTri": "",
+      "chieuTacDong": "Loi",
+      "phuongPhapChuanHoa": "MinMax",
+      "bangNguong": [],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "TC06",
+      "ten": "Khoảng cách đến cơ sở cứu hộ hiện có",
+      "loai": "NhanTo",
+      "lopNguon": "CoSoHienCo",
+      "boLoc": "",
+      "truongGiaTri": "",
+      "chieuTacDong": "Loi",
+      "phuongPhapChuanHoa": "PhanLoaiLai",
+      "bangNguong": [
+        {
+          "tuGiaTri": 0,
+          "denGiaTri": 1000,
+          "diem": 1
+        },
+        {
+          "tuGiaTri": 1000,
+          "denGiaTri": 2000,
+          "diem": 2
+        },
+        {
+          "tuGiaTri": 2000,
+          "denGiaTri": 3500,
+          "diem": 3
+        },
+        {
+          "tuGiaTri": 3500,
+          "denGiaTri": 5000,
+          "diem": 4
+        },
+        {
+          "tuGiaTri": 5000,
+          "denGiaTri": null,
+          "diem": 5
+        }
+      ],
+      "bangGiaTriRoiRac": [],
+      "trongSo": null
+    },
+    {
+      "ma": "TC07",
+      "ten": "Sử dụng đất phù hợp",
+      "loai": "NhanTo",
+      "lopNguon": "SuDungDat",
+      "boLoc": "",
+      "truongGiaTri": "MaLoaiDat",
+      "chieuTacDong": "Loi",
+      "phuongPhapChuanHoa": "BangGiaTriRoiRac",
+      "bangNguong": [],
+      "bangGiaTriRoiRac": [
+        {
+          "giaTri": 1,
+          "nhan": "Đất vườn hộ (allotments)",
+          "diem": 3
+        },
+        {
+          "giaTri": 2,
+          "nhan": "Nghĩa trang (cemetery)",
+          "diem": 1
+        },
+        {
+          "giaTri": 3,
+          "nhan": "Đất thương mại (commercial)",
+          "diem": 3
+        },
+        {
+          "giaTri": 4,
+          "nhan": "Đất nông nghiệp (farmland)",
+          "diem": 3
+        },
+        {
+          "giaTri": 5,
+          "nhan": "Đất trang trại (farmyard)",
+          "diem": 3
+        },
+        {
+          "giaTri": 6,
+          "nhan": "Rừng (forest)",
+          "diem": 2
+        },
+        {
+          "giaTri": 7,
+          "nhan": "Thảm cỏ (grass)",
+          "diem": 5
+        },
+        {
+          "giaTri": 8,
+          "nhan": "Đất cây bụi thấp (heath)",
+          "diem": 4
+        },
+        {
+          "giaTri": 9,
+          "nhan": "Đất công nghiệp (industrial)",
+          "diem": 3
+        },
+        {
+          "giaTri": 10,
+          "nhan": "Bãi rác (landfill)",
+          "diem": 1
+        },
+        {
+          "giaTri": 11,
+          "nhan": "Đồng cỏ (meadow)",
+          "diem": 5
+        },
+        {
+          "giaTri": 12,
+          "nhan": "Đất quân sự (military)",
+          "diem": 1
+        },
+        {
+          "giaTri": 13,
+          "nhan": "Vườn cây ăn quả (orchard)",
+          "diem": 2
+        },
+        {
+          "giaTri": 14,
+          "nhan": "Công viên (park)",
+          "diem": 4
+        },
+        {
+          "giaTri": 15,
+          "nhan": "Mỏ khai thác (quarry)",
+          "diem": 1
+        },
+        {
+          "giaTri": 16,
+          "nhan": "Khu vui chơi giải trí (recreation_ground)",
+          "diem": 4
+        },
+        {
+          "giaTri": 17,
+          "nhan": "Đất ở (residential)",
+          "diem": 2
+        },
+        {
+          "giaTri": 18,
+          "nhan": "Đất bán lẻ (retail)",
+          "diem": 3
+        },
+        {
+          "giaTri": 19,
+          "nhan": "Đất bụi rậm (scrub)",
+          "diem": 4
+        }
+      ],
+      "trongSo": null
+    }
+  ],
+  "ahp": null
+}

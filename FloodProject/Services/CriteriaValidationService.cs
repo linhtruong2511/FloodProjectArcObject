@@ -6,7 +6,7 @@ using FloodProject.Models;
 
 namespace FloodProject.Services
 {
-    /// <summary>Một dòng dữ liệu thô đọc từ bảng ngưỡng trên giao diện.</summary>
+    /// <summary>Một dòng dữ liệu thô đọc từ bảng ngưỡng liên tục trên giao diện.</summary>
     public sealed class ThresholdRowInput
     {
         public int RowIndex { get; set; }
@@ -15,7 +15,16 @@ namespace FloodProject.Services
         public string ScoreText { get; set; }
     }
 
-    /// <summary>Kết quả kiểm tra dữ liệu tiêu chí hoặc bảng ngưỡng (luồng thay thế 2a, 2b của UC11.1).</summary>
+    /// <summary>Một dòng dữ liệu thô đọc từ bảng giá trị rời rạc trên giao diện.</summary>
+    public sealed class DiscreteRowInput
+    {
+        public int RowIndex { get; set; }
+        public string ValueText { get; set; }
+        public string LabelText { get; set; }
+        public string ScoreText { get; set; }
+    }
+
+    /// <summary>Kết quả kiểm tra dữ liệu tiêu chí, bảng ngưỡng hoặc bảng giá trị rời rạc (luồng thay thế 2a, 2b của UC11.1).</summary>
     public sealed class CriteriaValidationResult
     {
         public bool IsValid { get; set; }
@@ -23,13 +32,17 @@ namespace FloodProject.Services
         public string ErrorField { get; set; }
         public int? ErrorRowIndex { get; set; }
         public List<ThresholdRange> ParsedThresholds { get; set; } = new List<ThresholdRange>();
+        public List<DiscreteValueMapping> ParsedDiscreteMappings { get; set; } = new List<DiscreteValueMapping>();
 
-        public static CriteriaValidationResult Ok(List<ThresholdRange> thresholds = null)
+        public static CriteriaValidationResult Ok(
+            List<ThresholdRange> thresholds = null,
+            List<DiscreteValueMapping> discreteMappings = null)
         {
             return new CriteriaValidationResult
             {
                 IsValid = true,
-                ParsedThresholds = thresholds ?? new List<ThresholdRange>()
+                ParsedThresholds = thresholds ?? new List<ThresholdRange>(),
+                ParsedDiscreteMappings = discreteMappings ?? new List<DiscreteValueMapping>()
             };
         }
 
@@ -45,12 +58,22 @@ namespace FloodProject.Services
         }
     }
 
-    /// <summary>Kiểm tra tính hợp lệ của tiêu chí và bảng ngưỡng (UC11.1: 2a, 2b).</summary>
+    /// <summary>Kiểm tra tính hợp lệ của tiêu chí, bảng ngưỡng liên tục và bảng giá trị rời rạc (UC11.1: 2a, 2b).</summary>
     public static class CriteriaValidationService
     {
         public static CriteriaValidationResult ValidateCriterion(
             Criterion candidate,
             IList<ThresholdRowInput> thresholdRows,
+            IEnumerable<Criterion> existingCriteria,
+            string originalCode)
+        {
+            return ValidateCriterion(candidate, thresholdRows, null, existingCriteria, originalCode);
+        }
+
+        public static CriteriaValidationResult ValidateCriterion(
+            Criterion candidate,
+            IList<ThresholdRowInput> thresholdRows,
+            IList<DiscreteRowInput> discreteRows,
             IEnumerable<Criterion> existingCriteria,
             string originalCode)
         {
@@ -94,16 +117,105 @@ namespace FloodProject.Services
                 return CriteriaValidationResult.Fail("Vui lòng chọn lớp nguồn trên bản đồ.", "SourceLayer");
             }
 
+            if (candidate.Type != CriterionType.RangBuoc &&
+                candidate.Standardization == StandardizationMethod.BangGiaTriRoiRac)
+            {
+                if (string.IsNullOrWhiteSpace(candidate.ValueField))
+                {
+                    return CriteriaValidationResult.Fail(
+                        "Vui lòng chọn trường mã giá trị rời rạc (ví dụ: MaLoaiDat).",
+                        "ValueField");
+                }
+
+                return ValidateDiscreteMappings(discreteRows, candidate.Type);
+            }
+
             bool requiresThresholds =
                 candidate.Type == CriterionType.RangBuoc ||
                 candidate.Standardization == StandardizationMethod.PhanLoaiLai;
 
             if (!requiresThresholds)
             {
-                return CriteriaValidationResult.Ok(new List<ThresholdRange>());
+                return CriteriaValidationResult.Ok();
             }
 
             return ValidateThresholds(thresholdRows, candidate.Type);
+        }
+
+        public static CriteriaValidationResult ValidateDiscreteMappings(
+            IList<DiscreteRowInput> rows,
+            CriterionType type)
+        {
+            if (rows == null || rows.Count == 0)
+            {
+                return CriteriaValidationResult.Fail(
+                    "Bảng giá trị rời rạc phải có ít nhất một dòng.",
+                    "Discrete");
+            }
+
+            var parsed = new List<DiscreteValueMapping>();
+            bool isConstraint = type == CriterionType.RangBuoc;
+            int minScore = isConstraint ? 0 : 1;
+            int maxScore = isConstraint ? 1 : 5;
+            const double epsilon = 1e-9;
+
+            foreach (DiscreteRowInput row in rows)
+            {
+                int displayRow = row.RowIndex + 1;
+                if (string.IsNullOrWhiteSpace(row.ValueText))
+                {
+                    return CriteriaValidationResult.Fail(
+                        string.Format("Dòng {0}: thiếu mã giá trị.", displayRow),
+                        "Discrete",
+                        row.RowIndex);
+                }
+
+                double val;
+                if (!TryParseFiniteDouble(row.ValueText, out val))
+                {
+                    return CriteriaValidationResult.Fail(
+                        string.Format("Dòng {0}: mã giá trị '{1}' không phải là số hợp lệ.", displayRow, row.ValueText.Trim()),
+                        "Discrete",
+                        row.RowIndex);
+                }
+
+                if (parsed.Any(p => Math.Abs(p.Value - val) < epsilon))
+                {
+                    return CriteriaValidationResult.Fail(
+                        string.Format("Dòng {0}: mã giá trị '{1}' bị trùng lặp trong bảng.", displayRow, ThresholdRange.FormatNumber(val)),
+                        "Discrete",
+                        row.RowIndex);
+                }
+
+                string scoreText = (row.ScoreText ?? string.Empty).Trim();
+                if (string.IsNullOrEmpty(scoreText))
+                {
+                    return CriteriaValidationResult.Fail(
+                        string.Format("Dòng {0}: thiếu giá trị điểm.", displayRow),
+                        "Discrete",
+                        row.RowIndex);
+                }
+
+                int score;
+                if (!int.TryParse(scoreText, NumberStyles.Integer, CultureInfo.InvariantCulture, out score) ||
+                    score < minScore || score > maxScore)
+                {
+                    string expected = isConstraint ? "0 hoặc 1" : "số nguyên từ 1 đến 5";
+                    return CriteriaValidationResult.Fail(
+                        string.Format("Dòng {0}: điểm phải là {1}.", displayRow, expected),
+                        "Discrete",
+                        row.RowIndex);
+                }
+
+                parsed.Add(new DiscreteValueMapping
+                {
+                    Value = val,
+                    Label = (row.LabelText ?? string.Empty).Trim(),
+                    Score = score
+                });
+            }
+
+            return CriteriaValidationResult.Ok(discreteMappings: parsed);
         }
 
         public static CriteriaValidationResult ValidateThresholds(
@@ -245,7 +357,7 @@ namespace FloodProject.Services
                 }
             }
 
-            return CriteriaValidationResult.Ok(parsedItems.Select(p => p.Item2).ToList());
+            return CriteriaValidationResult.Ok(thresholds: parsedItems.Select(p => p.Item2).ToList());
         }
 
         public static bool TryParseFiniteDouble(string text, out double value)

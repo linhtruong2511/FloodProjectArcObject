@@ -33,7 +33,31 @@ namespace FloodProject.Models
     public enum StandardizationMethod
     {
         PhanLoaiLai,
-        MinMax
+        MinMax,
+        BangGiaTriRoiRac
+    }
+
+    /// <summary>Một dòng ánh xạ giá trị rời rạc (ví dụ MaLoaiDat) sang điểm chuẩn hóa.</summary>
+    public sealed class DiscreteValueMapping
+    {
+        public double Value { get; set; }
+        public string Label { get; set; } = string.Empty;
+        public int Score { get; set; }
+
+        public DiscreteValueMapping Clone()
+        {
+            return new DiscreteValueMapping
+            {
+                Value = this.Value,
+                Label = this.Label,
+                Score = this.Score
+            };
+        }
+
+        public string FormatValue()
+        {
+            return ThresholdRange.FormatNumber(this.Value);
+        }
     }
 
     /// <summary>
@@ -79,10 +103,12 @@ namespace FloodProject.Models
         public string Name { get; set; } = string.Empty;
         public string SourceLayer { get; set; } = string.Empty;
         public string FilterClause { get; set; } = string.Empty;
+        public string ValueField { get; set; } = string.Empty;
         public CriterionType Type { get; set; } = CriterionType.NhanTo;
         public ImpactDirection Direction { get; set; } = ImpactDirection.Hai;
         public StandardizationMethod Standardization { get; set; } = StandardizationMethod.PhanLoaiLai;
         public List<ThresholdRange> Thresholds { get; set; } = new List<ThresholdRange>();
+        public List<DiscreteValueMapping> DiscreteMappings { get; set; } = new List<DiscreteValueMapping>();
         public double? Weight { get; set; }
 
         public string TypeDisplay
@@ -104,9 +130,15 @@ namespace FloodProject.Models
             get
             {
                 if (this.Type == CriterionType.RangBuoc) return "Nhị phân 0/1";
-                return this.Standardization == StandardizationMethod.PhanLoaiLai
-                    ? "Phân loại lại (Reclassify)"
-                    : "Min–Max";
+                switch (this.Standardization)
+                {
+                    case StandardizationMethod.MinMax:
+                        return "Min–Max";
+                    case StandardizationMethod.BangGiaTriRoiRac:
+                        return "Bảng giá trị rời rạc";
+                    default:
+                        return "Phân loại lại (Reclassify)";
+                }
             }
         }
 
@@ -118,11 +150,15 @@ namespace FloodProject.Models
                 Name = this.Name,
                 SourceLayer = this.SourceLayer,
                 FilterClause = this.FilterClause,
+                ValueField = this.ValueField,
                 Type = this.Type,
                 Direction = this.Direction,
                 Standardization = this.Standardization,
                 Thresholds = (this.Thresholds ?? new List<ThresholdRange>())
                     .Select(t => t.Clone())
+                    .ToList(),
+                DiscreteMappings = (this.DiscreteMappings ?? new List<DiscreteValueMapping>())
+                    .Select(d => d.Clone())
                     .ToList(),
                 Weight = this.Weight
             };

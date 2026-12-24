@@ -131,6 +131,9 @@ namespace FloodProject.Services
         [XmlElement("boLoc")]
         public string FilterClause { get; set; }
 
+        [XmlElement("truongGiaTri")]
+        public string ValueField { get; set; }
+
         [XmlElement("chieuTacDong")]
         public string Direction { get; set; }
 
@@ -141,8 +144,24 @@ namespace FloodProject.Services
         [XmlArrayItem("Khoang")]
         public List<ThresholdXmlDto> Thresholds { get; set; } = new List<ThresholdXmlDto>();
 
+        [XmlArray("bangGiaTriRoiRac")]
+        [XmlArrayItem("Muc")]
+        public List<DiscreteValueXmlDto> DiscreteMappings { get; set; } = new List<DiscreteValueXmlDto>();
+
         [XmlElement("trongSo", IsNullable = true)]
         public double? Weight { get; set; }
+    }
+
+    public sealed class DiscreteValueXmlDto
+    {
+        [XmlElement("giaTri")]
+        public double Value { get; set; }
+
+        [XmlElement("nhan")]
+        public string Label { get; set; }
+
+        [XmlElement("diem")]
+        public int Score { get; set; }
     }
 
     public sealed class ThresholdXmlDto
@@ -474,6 +493,43 @@ namespace FloodProject.Services
                     });
                 }
 
+                if (criterion.Type != CriterionType.RangBuoc &&
+                    criterion.Standardization == StandardizationMethod.BangGiaTriRoiRac)
+                {
+                    if (string.IsNullOrWhiteSpace(criterion.ValueField))
+                    {
+                        issues.Add(new ScenarioIssue
+                        {
+                            Code = displayCode,
+                            Layer = layer,
+                            Message = "Thiếu trường mã giá trị rời rạc (truongGiaTri)."
+                        });
+                    }
+
+                    var discreteRows = (criterion.DiscreteMappings ?? new List<DiscreteValueMapping>())
+                        .Select((d, idx) => new DiscreteRowInput
+                        {
+                            RowIndex = idx,
+                            ValueText = d.Value.ToString(CultureInfo.InvariantCulture),
+                            LabelText = d.Label ?? string.Empty,
+                            ScoreText = d.Score.ToString(CultureInfo.InvariantCulture)
+                        })
+                        .ToList();
+
+                    CriteriaValidationResult discreteCheck =
+                        CriteriaValidationService.ValidateDiscreteMappings(discreteRows, criterion.Type);
+                    if (!discreteCheck.IsValid)
+                    {
+                        issues.Add(new ScenarioIssue
+                        {
+                            Code = displayCode,
+                            Layer = layer,
+                            Message = "Bảng giá trị rời rạc không hợp lệ: " + discreteCheck.ErrorMessage
+                        });
+                    }
+                    continue;
+                }
+
                 bool requiresThresholds =
                     criterion.Type == CriterionType.RangBuoc ||
                     criterion.Standardization == StandardizationMethod.PhanLoaiLai;
@@ -633,6 +689,17 @@ namespace FloodProject.Services
                     });
                 }
 
+                var discreteList = new List<object>();
+                foreach (DiscreteValueMapping d in c.DiscreteMappings ?? new List<DiscreteValueMapping>())
+                {
+                    discreteList.Add(new Dictionary<string, object>
+                    {
+                        { "giaTri", d.Value },
+                        { "nhan", d.Label ?? string.Empty },
+                        { "diem", d.Score }
+                    });
+                }
+
                 criteriaList.Add(new Dictionary<string, object>
                 {
                     { "ma", c.Code ?? string.Empty },
@@ -640,9 +707,11 @@ namespace FloodProject.Services
                     { "loai", c.Type == CriterionType.RangBuoc ? "RangBuoc" : "NhanTo" },
                     { "lopNguon", c.SourceLayer ?? string.Empty },
                     { "boLoc", c.FilterClause ?? string.Empty },
+                    { "truongGiaTri", c.ValueField ?? string.Empty },
                     { "chieuTacDong", c.Direction == ImpactDirection.Loi ? "Loi" : "Hai" },
-                    { "phuongPhapChuanHoa", c.Standardization == StandardizationMethod.MinMax ? "MinMax" : "PhanLoaiLai" },
+                    { "phuongPhapChuanHoa", FormatStandardization(c.Standardization) },
                     { "bangNguong", thresholds },
+                    { "bangGiaTriRoiRac", discreteList },
                     { "trongSo", c.Weight.HasValue ? (object)c.Weight.Value : null }
                 });
             }
@@ -789,11 +858,13 @@ namespace FloodProject.Services
                         Name = ReadString(cDict, "ten"),
                         SourceLayer = ReadString(cDict, "lopNguon"),
                         FilterClause = ReadString(cDict, "boLoc"),
+                        ValueField = ReadString(cDict, "truongGiaTri"),
                         Type = ParseCriterionType(loaiText),
                         Direction = ParseImpactDirection(chieuText),
                         Standardization = ParseStandardization(ppText),
                         Weight = ReadNullableDouble(cDict, "trongSo"),
-                        Thresholds = new List<ThresholdRange>()
+                        Thresholds = new List<ThresholdRange>(),
+                        DiscreteMappings = new List<DiscreteValueMapping>()
                     };
 
                     object rawThresholds;
@@ -818,6 +889,32 @@ namespace FloodProject.Services
                                 FromValue = ReadDouble(tDict, "tuGiaTri", 0.0),
                                 ToValue = ReadNullableDouble(tDict, "denGiaTri"),
                                 Score = ReadInt(tDict, "diem", 0)
+                            });
+                        }
+                    }
+
+                    object rawDiscrete;
+                    if (cDict.TryGetValue("bangGiaTriRoiRac", out rawDiscrete) && rawDiscrete != null)
+                    {
+                        var dList = rawDiscrete as IList;
+                        if (dList == null)
+                        {
+                            throw new InvalidDataException("Trường 'bangGiaTriRoiRac' của tiêu chí '" + criterion.Code + "' phải là một mảng.");
+                        }
+
+                        foreach (object dItem in dList)
+                        {
+                            var dDict = dItem as Dictionary<string, object>;
+                            if (dDict == null)
+                            {
+                                throw new InvalidDataException("Một dòng trong 'bangGiaTriRoiRac' của tiêu chí '" + criterion.Code + "' không hợp lệ.");
+                            }
+
+                            criterion.DiscreteMappings.Add(new DiscreteValueMapping
+                            {
+                                Value = ReadDouble(dDict, "giaTri", 0.0),
+                                Label = ReadString(dDict, "nhan"),
+                                Score = ReadInt(dDict, "diem", 0)
                             });
                         }
                     }
@@ -885,8 +982,9 @@ namespace FloodProject.Services
                         Type = c.Type == CriterionType.RangBuoc ? "RangBuoc" : "NhanTo",
                         SourceLayer = c.SourceLayer ?? string.Empty,
                         FilterClause = c.FilterClause ?? string.Empty,
+                        ValueField = c.ValueField ?? string.Empty,
                         Direction = c.Direction == ImpactDirection.Loi ? "Loi" : "Hai",
-                        Standardization = c.Standardization == StandardizationMethod.MinMax ? "MinMax" : "PhanLoaiLai",
+                        Standardization = FormatStandardization(c.Standardization),
                         Weight = c.Weight,
                         Thresholds = (c.Thresholds ?? new List<ThresholdRange>())
                             .Select(t => new ThresholdXmlDto
@@ -894,6 +992,14 @@ namespace FloodProject.Services
                                 FromValue = t.FromValue,
                                 ToValue = t.ToValue,
                                 Score = t.Score
+                            })
+                            .ToList(),
+                        DiscreteMappings = (c.DiscreteMappings ?? new List<DiscreteValueMapping>())
+                            .Select(d => new DiscreteValueXmlDto
+                            {
+                                Value = d.Value,
+                                Label = d.Label ?? string.Empty,
+                                Score = d.Score
                             })
                             .ToList()
                     })
@@ -979,6 +1085,7 @@ namespace FloodProject.Services
                     Type = ParseCriterionType(c.Type),
                     SourceLayer = c.SourceLayer ?? string.Empty,
                     FilterClause = c.FilterClause ?? string.Empty,
+                    ValueField = c.ValueField ?? string.Empty,
                     Direction = ParseImpactDirection(c.Direction),
                     Standardization = ParseStandardization(c.Standardization),
                     Weight = c.Weight,
@@ -988,6 +1095,14 @@ namespace FloodProject.Services
                             FromValue = t.FromValue,
                             ToValue = t.ToValue,
                             Score = t.Score
+                        })
+                        .ToList(),
+                    DiscreteMappings = (c.DiscreteMappings ?? new List<DiscreteValueXmlDto>())
+                        .Select(d => new DiscreteValueMapping
+                        {
+                            Value = d.Value,
+                            Label = d.Label ?? string.Empty,
+                            Score = d.Score
                         })
                         .ToList()
                 })
@@ -1030,11 +1145,30 @@ namespace FloodProject.Services
                 : ImpactDirection.Hai;
         }
 
+        private static string FormatStandardization(StandardizationMethod method)
+        {
+            switch (method)
+            {
+                case StandardizationMethod.MinMax:
+                    return "MinMax";
+                case StandardizationMethod.BangGiaTriRoiRac:
+                    return "BangGiaTriRoiRac";
+                default:
+                    return "PhanLoaiLai";
+            }
+        }
+
         private static StandardizationMethod ParseStandardization(string text)
         {
-            return string.Equals(text, "MinMax", StringComparison.OrdinalIgnoreCase)
-                ? StandardizationMethod.MinMax
-                : StandardizationMethod.PhanLoaiLai;
+            if (string.Equals(text, "MinMax", StringComparison.OrdinalIgnoreCase))
+            {
+                return StandardizationMethod.MinMax;
+            }
+            if (string.Equals(text, "BangGiaTriRoiRac", StringComparison.OrdinalIgnoreCase))
+            {
+                return StandardizationMethod.BangGiaTriRoiRac;
+            }
+            return StandardizationMethod.PhanLoaiLai;
         }
 
         private static string ReadString(Dictionary<string, object> dict, string key, string defaultValue = "")
