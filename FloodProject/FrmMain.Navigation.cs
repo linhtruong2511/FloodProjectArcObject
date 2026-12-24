@@ -110,6 +110,10 @@ namespace FloodProject
             {
                 _selectionService.ClearMode();
             }
+            if (mode != MapNavigationMode.None)
+            {
+                ClearSurveyModes();
+            }
 
             _navigationService.ToggleMode(mode);
         }
@@ -122,6 +126,10 @@ namespace FloodProject
             if (_navigationService != null && mode != MapSelectionMode.None)
             {
                 _navigationService.ClearMode();
+            }
+            if (mode != MapSelectionMode.None)
+            {
+                ClearSurveyModes();
             }
 
             _selectionService.ToggleMode(mode);
@@ -324,8 +332,10 @@ namespace FloodProject
             if (this.tabMain.SelectedTab != this.tpMap) return;
             if (Form.ActiveForm != this) return;
             if (IsTextInputFocused()) return;
+            if (_measureService != null && _measureService.IsSketching) return;
 
             _isSpacePanning = true;
+            ClearSurveyModes();
             _navigationService.SetMode(MapNavigationMode.Pan);
         }
 
@@ -395,6 +405,11 @@ namespace FloodProject
         {
             _isSpacePanning = false;
             bool cancelled = false;
+
+            if (TryCancelSurveyMode())
+            {
+                cancelled = true;
+            }
 
             if (_navigationService != null && _navigationService.ActiveMode != MapNavigationMode.None)
             {

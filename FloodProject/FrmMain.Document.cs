@@ -124,6 +124,7 @@ namespace FloodProject
                 // Gắn sự kiện mở bản đồ
                 CloseAllAttributeTables();
                 CloseAllQueryResults();
+                ResetSurveyForNewMap();
                 DetachMapEvents();
 
                 IMap newMap = MapDocumentService.CreateNewMap();
@@ -212,6 +213,7 @@ namespace FloodProject
 
                 CloseAllAttributeTables();
                 CloseAllQueryResults();
+                ResetSurveyForNewMap();
                 DetachMapEvents();
 
                 this.axMapControl1.Map = result.Map;
@@ -380,6 +382,7 @@ namespace FloodProject
             {
                 if (isLayout)
                 {
+                    ClearSurveyModes();
                     MapDocumentService.SyncMapToPageLayout(
                         this.axMapControl1.Map,
                         this.axPageLayoutControl1.PageLayout);

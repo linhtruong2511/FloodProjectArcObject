@@ -214,6 +214,7 @@ namespace FloodProject
 
             CloseAttributeTableForLayer(layer);
             CloseQueryResultsForLayer(layer);
+            NotifySurveyLayerRemoved(layer);
             RefreshQueryFormsLayerList();
 
             if (ReferenceEquals(_contextTocLayer, layer))

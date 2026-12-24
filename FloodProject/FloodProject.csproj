@@ -120,9 +120,15 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmMain.Survey.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Services\AttributeEditService.cs" />
     <Compile Include="Services\AttributeTableService.cs" />
+    <Compile Include="Services\DrawGraphicsService.cs" />
     <Compile Include="Services\FieldManagementService.cs" />
+    <Compile Include="Services\IdentifyService.cs" />
     <Compile Include="Services\LayerDataService.cs" />
     <Compile Include="Services\LayerInfoService.cs" />
     <Compile Include="Services\LayerLabelService.cs" />
@@ -130,6 +136,7 @@
     <Compile Include="Services\MapNavigationService.cs" />
     <Compile Include="Services\MapSelectionService.cs" />
     <Compile Include="Services\MapStatusService.cs" />
+    <Compile Include="Services\MeasureService.cs" />
     <Compile Include="Services\QueryService.cs" />
     <Compile Include="Services\RasterSymbologyService.cs" />
     <Compile Include="Services\StatisticsService.cs" />
@@ -144,6 +151,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\FrmGeometryOperations.resx">
       <DependentUpon>FrmGeometryOperations.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\FrmMeasure.resx">
+      <DependentUpon>FrmMeasure.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="FrmMain.resx">
       <DependentUpon>FrmMain.cs</DependentUpon>
@@ -448,29 +458,17 @@
     <Compile Include="Forms\FrmIdentify.Designer.cs">
       <DependentUpon>FrmIdentify.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmIdentify.Demo.cs">
-      <DependentUpon>FrmIdentify.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmDrawGraphics.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmDrawGraphics.Designer.cs">
       <DependentUpon>FrmDrawGraphics.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmDrawGraphics.Demo.cs">
-      <DependentUpon>FrmDrawGraphics.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmMeasure.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmMeasure.Designer.cs">
       <DependentUpon>FrmMeasure.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmMeasure.Demo.cs">
-      <DependentUpon>FrmMeasure.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmStartEditing.cs">
       <SubType>Form</SubType>

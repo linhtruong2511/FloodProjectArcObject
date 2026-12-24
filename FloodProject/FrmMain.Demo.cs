@@ -21,12 +21,6 @@ namespace FloodProject
             this.mnuExit.Click += (s, e) => Close();
             this.mnuOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
             this.tbOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
-            this.mnuIdentify.Click += (s, e) => FormHub.ShowTool<FrmIdentify>(this);
-            this.tbIdentify.Click += (s, e) => FormHub.ShowTool<FrmIdentify>(this);
-            this.mnuDrawGraphics.Click += (s, e) => FormHub.ShowTool<FrmDrawGraphics>(this);
-            this.tbDrawGraphics.Click += (s, e) => FormHub.ShowTool<FrmDrawGraphics>(this);
-            this.mnuMeasure.Click += (s, e) => FormHub.ShowTool<FrmMeasure>(this);
-            this.tbMeasure.Click += (s, e) => FormHub.ShowTool<FrmMeasure>(this);
             this.mnuStartEdit.Click += (s, e) => FormHub.ShowDialogOf<FrmStartEditing>(this);
             this.tbStartEdit.Click += (s, e) => FormHub.ShowDialogOf<FrmStartEditing>(this);
             this.mnuEndEdit.Click += (s, e) => AskEndEditing();

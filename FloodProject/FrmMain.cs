@@ -36,6 +36,7 @@ namespace FloodProject
             InitializeLayers();
             InitializeToc();
             InitializeQuery();
+            InitializeSurvey();
             UpdateWindowTitle();
             UpdateDocumentStatus("Sẵn sàng");
         }
@@ -104,6 +105,7 @@ namespace FloodProject
             }
 
             DisposeDocumentEvents();
+            DisposeSurvey();
             DisposeNavigation();
             DisposeStatusDisplay();
             DisposeToc();
