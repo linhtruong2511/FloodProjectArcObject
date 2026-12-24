@@ -29,6 +29,11 @@ namespace FloodProject
             {
                 NotifyAttributeTablesSelectionChanged();
                 NotifyQueryFormsSelectionChanged();
+                NotifyGeometryOpsSelectionChanged();
+                if (_editToolService != null && _editToolService.ActiveMode == MapEditToolMode.EditVertex)
+                {
+                    _editToolService.SyncVertexTarget(redraw: true);
+                }
             };
 
             this.tbZoomIn.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomIn);
@@ -113,6 +118,7 @@ namespace FloodProject
             if (mode != MapNavigationMode.None)
             {
                 ClearSurveyModes();
+                ClearEditToolMode();
             }
 
             _navigationService.ToggleMode(mode);
@@ -130,6 +136,7 @@ namespace FloodProject
             if (mode != MapSelectionMode.None)
             {
                 ClearSurveyModes();
+                ClearEditToolMode();
             }
 
             _selectionService.ToggleMode(mode);
@@ -333,9 +340,11 @@ namespace FloodProject
             if (Form.ActiveForm != this) return;
             if (IsTextInputFocused()) return;
             if (_measureService != null && _measureService.IsSketching) return;
+            if (_editToolService != null && _editToolService.IsSketching) return;
 
             _isSpacePanning = true;
             ClearSurveyModes();
+            ClearEditToolMode();
             _navigationService.SetMode(MapNavigationMode.Pan);
         }
 
@@ -407,6 +416,11 @@ namespace FloodProject
             bool cancelled = false;
 
             if (TryCancelSurveyMode())
+            {
+                cancelled = true;
+            }
+
+            if (TryCancelEditToolMode())
             {
                 cancelled = true;
             }

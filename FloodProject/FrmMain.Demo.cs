@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using FloodProject.Forms;
@@ -21,18 +21,6 @@ namespace FloodProject
             this.mnuExit.Click += (s, e) => Close();
             this.mnuOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
             this.tbOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
-            this.mnuStartEdit.Click += (s, e) => FormHub.ShowDialogOf<FrmStartEditing>(this);
-            this.tbStartEdit.Click += (s, e) => FormHub.ShowDialogOf<FrmStartEditing>(this);
-            this.mnuEndEdit.Click += (s, e) => AskEndEditing();
-            this.tbEndEdit.Click += (s, e) => AskEndEditing();
-            this.mnuStopEditNoSave.Click += (s, e) => MessageHelper.Ask(this, "Hủy phiên biên tập? Mọi thay đổi chưa lưu sẽ bị bỏ.", "Hủy phiên biên tập", MessageBoxButtons.YesNo);
-            this.tbCancelEdit.Click += (s, e) => MessageHelper.Ask(this, "Hủy phiên biên tập? Mọi thay đổi chưa lưu sẽ bị bỏ.", "Hủy phiên biên tập", MessageBoxButtons.YesNo);
-            this.tbDeleteFeature.Click += (s, e) => MessageHelper.Ask(this, "Bạn có chắc muốn xóa đối tượng đã chọn không?", "Xóa đối tượng", MessageBoxButtons.YesNo);
-            this.tbCreatePoint.Click += (s, e) => MessageHelper.Info(this, "Chức năng tạo đối tượng điểm (UC09.2) chưa được triển khai.", "Tạo điểm");
-            this.tbCreateLine.Click += (s, e) => MessageHelper.Info(this, "Chức năng tạo đối tượng đường (UC09.2) chưa được triển khai.", "Tạo đường");
-            this.tbCreatePolygon.Click += (s, e) => MessageHelper.Info(this, "Chức năng tạo đối tượng vùng (UC09.2) chưa được triển khai.", "Tạo vùng");
-            this.mnuGeometryOps.Click += (s, e) => FormHub.ShowDialogOf<FrmGeometryOperations>(this);
-            this.tbGeometryOps.Click += (s, e) => FormHub.ShowDialogOf<FrmGeometryOperations>(this);
             this.mnuTabMap.Click += (s, e) => this.tabMain.SelectedTab = this.tpMap;
             this.mnuTabLayout.Click += (s, e) => this.tabMain.SelectedTab = this.tpLayout;
             this.tbPageSetup.Click += (s, e) => FormHub.ShowDialogOf<FrmPageSetup>(this);
@@ -87,7 +75,6 @@ namespace FloodProject
             this.tbScaleBar.Image = AppIcons.Get("ScaleBar");
             this.tbNorthArrow.Image = AppIcons.Get("NorthArrow");
             this.tbExportMap.Image = AppIcons.Get("LayerExportToFile");
-            this.cboTargetLayer.SelectedIndex = 0;
             this.mnuRoleGis.Click += (s, e) => SetRole(Role.ChuyenVienGIS);
             this.mnuRoleManager.Click += (s, e) => SetRole(Role.CanBoQuanLy);
         }

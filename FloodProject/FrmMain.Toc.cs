@@ -173,6 +173,7 @@ namespace FloodProject
 
                 RefreshAttributeTableTitleForLayer(layer);
                 RefreshQueryFormsLayerList();
+                RefreshEditingTargetLayerNames();
                 RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                 MarkDirty();
                 this.slMessage.Text = "Đã đổi tên lớp thành: " + dlg.NewLayerName;
@@ -215,6 +216,7 @@ namespace FloodProject
             CloseAttributeTableForLayer(layer);
             CloseQueryResultsForLayer(layer);
             NotifySurveyLayerRemoved(layer);
+            NotifyEditingLayerRemoved(layer);
             RefreshQueryFormsLayerList();
 
             if (ReferenceEquals(_contextTocLayer, layer))
@@ -621,6 +623,7 @@ namespace FloodProject
                     {
                         RefreshAttributeTableTitleForLayer(layer);
                         RefreshQueryFormsLayerList();
+                        RefreshEditingTargetLayerNames();
                         RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                         MarkDirty();
                         this.slMessage.Text = "Đã đổi tên lớp thành: " + trimmed;
@@ -638,6 +641,7 @@ namespace FloodProject
             {
                 RefreshAttributeTableTitleForLayer(layer);
                 RefreshQueryFormsLayerList();
+                RefreshEditingTargetLayerNames();
                 RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                 MarkDirty();
                 this.slMessage.Text = "Đã đổi tên lớp thành: " + trimmed;

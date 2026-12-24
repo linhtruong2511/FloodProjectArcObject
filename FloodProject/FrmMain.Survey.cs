@@ -238,6 +238,7 @@ namespace FloodProject
             {
                 _selectionService.ClearMode();
             }
+            ClearEditToolMode();
             ClearSurveyModes();
         }
 

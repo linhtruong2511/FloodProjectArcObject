@@ -128,18 +128,25 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmMain.Editing.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Models\ScenarioModels.cs" />
     <Compile Include="Services\AnalysisSession.cs" />
     <Compile Include="Services\CriteriaValidationService.cs" />
     <Compile Include="Services\AttributeEditService.cs" />
     <Compile Include="Services\AttributeTableService.cs" />
     <Compile Include="Services\DrawGraphicsService.cs" />
+    <Compile Include="Services\EditSessionService.cs" />
     <Compile Include="Services\FieldManagementService.cs" />
+    <Compile Include="Services\GeometryOperationService.cs" />
     <Compile Include="Services\IdentifyService.cs" />
     <Compile Include="Services\LayerDataService.cs" />
     <Compile Include="Services\LayerInfoService.cs" />
     <Compile Include="Services\LayerLabelService.cs" />
     <Compile Include="Services\MapDocumentService.cs" />
+    <Compile Include="Services\MapEditToolService.cs" />
     <Compile Include="Services\MapNavigationService.cs" />
     <Compile Include="Services\MapSelectionService.cs" />
     <Compile Include="Services\MapStatusService.cs" />
@@ -483,19 +490,11 @@
     <Compile Include="Forms\FrmStartEditing.Designer.cs">
       <DependentUpon>FrmStartEditing.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmStartEditing.Demo.cs">
-      <DependentUpon>FrmStartEditing.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmGeometryOperations.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmGeometryOperations.Designer.cs">
       <DependentUpon>FrmGeometryOperations.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmGeometryOperations.Demo.cs">
-      <DependentUpon>FrmGeometryOperations.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmPageSetup.cs">
       <SubType>Form</SubType>

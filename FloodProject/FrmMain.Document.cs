@@ -116,6 +116,7 @@ namespace FloodProject
         /// <summary>UC01.1 – Tạo bản đồ mới.</summary>
         private void AskSaveBeforeNew()
         {
+            if (!ConfirmEndEditingIfActive("Bản đồ mới")) return;
             if (!ConfirmSaveIfDirty("Bản đồ mới")) return;
 
             _isLoadingDocument = true;
@@ -124,6 +125,7 @@ namespace FloodProject
                 // Gắn sự kiện mở bản đồ
                 CloseAllAttributeTables();
                 CloseAllQueryResults();
+                ResetEditingForNewMap();
                 ResetSurveyForNewMap();
                 DetachMapEvents();
 
@@ -197,6 +199,7 @@ namespace FloodProject
                 return;
             }
 
+            if (!ConfirmEndEditingIfActive("Mở tài liệu bản đồ")) return;
             if (!ConfirmSaveIfDirty("Mở tài liệu bản đồ")) return;
 
             Cursor previousCursor = this.Cursor;
@@ -213,6 +216,7 @@ namespace FloodProject
 
                 CloseAllAttributeTables();
                 CloseAllQueryResults();
+                ResetEditingForNewMap();
                 ResetSurveyForNewMap();
                 DetachMapEvents();
 
@@ -383,6 +387,7 @@ namespace FloodProject
                 if (isLayout)
                 {
                     ClearSurveyModes();
+                    ClearEditToolMode();
                     MapDocumentService.SyncMapToPageLayout(
                         this.axMapControl1.Map,
                         this.axPageLayoutControl1.PageLayout);

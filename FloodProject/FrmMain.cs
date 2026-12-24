@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows.Forms;
 using FloodProject.Services;
 using FloodProject.Utils;
@@ -37,6 +37,7 @@ namespace FloodProject
             InitializeToc();
             InitializeQuery();
             InitializeSurvey();
+            InitializeEditing();
             InitializeProblem();
             UpdateWindowTitle();
             UpdateDocumentStatus("Sẵn sàng");
@@ -57,13 +58,6 @@ namespace FloodProject
             this.mnuRoleGis.Checked = !manager;
             this.mnuRoleManager.Checked = manager;
             this.sdRole.Text = "Vai trò: " + (manager ? "Cán bộ quản lý" : "Chuyên viên GIS");
-        }
-
-        private void AskEndEditing()
-        {
-            MessageHelper.Ask(this,
-                "Còn thay đổi chưa lưu. Bạn có muốn lưu trước khi kết thúc phiên biên tập không?",
-                "Kết thúc biên tập", MessageBoxButtons.YesNoCancel);
         }
 
         private void UpdateWindowTitle()
@@ -91,6 +85,10 @@ namespace FloodProject
             {
                 return true;
             }
+            if (keyData == Keys.Delete && TryHandleEditDeleteKey())
+            {
+                return true;
+            }
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
@@ -98,6 +96,11 @@ namespace FloodProject
         {
             if (e.CloseReason == CloseReason.UserClosing || e.CloseReason == CloseReason.ApplicationExitCall)
             {
+                if (!ConfirmEndEditingIfActive("Thoát ứng dụng"))
+                {
+                    e.Cancel = true;
+                    return;
+                }
                 if (!ConfirmSaveIfDirty("Thoát ứng dụng"))
                 {
                     e.Cancel = true;
@@ -106,6 +109,7 @@ namespace FloodProject
             }
 
             DisposeDocumentEvents();
+            DisposeEditing();
             DisposeSurvey();
             DisposeNavigation();
             DisposeStatusDisplay();

@@ -167,6 +167,99 @@ namespace FloodProject.Services
             RaiseGraphicsChanged();
         }
 
+        /// <summary>Thêm một hình học bất kỳ (ví dụ kết quả phép toán hình học NT-26) vào danh sách đồ họa tạm thời.</summary>
+        public GraphicEntry AddExternalGeometry(IGeometry geometry, string label, Color color, double lineWidth = 2.0)
+        {
+            if (_disposed || geometry == null || geometry.IsEmpty) return null;
+
+            IActiveView activeView = _mapControl.ActiveView;
+            var container = activeView != null ? activeView.GraphicsContainer : null;
+            if (container == null) return null;
+
+            Color prevColor = _drawColor;
+            double prevWidth = _lineWidth;
+            _drawColor = color;
+            _lineWidth = Math.Max(1.0, Math.Min(20.0, lineWidth));
+
+            try
+            {
+                IGeometry clone = ((IClone)geometry).Clone() as IGeometry;
+                if (clone == null || clone.IsEmpty) return null;
+
+                IElement element;
+                GraphicShapeKind kind;
+
+                switch (clone.GeometryType)
+                {
+                    case esriGeometryType.esriGeometryPoint:
+                    case esriGeometryType.esriGeometryMultipoint:
+                        if (clone.GeometryType == esriGeometryType.esriGeometryPoint)
+                        {
+                            element = new MarkerElementClass { Symbol = CreateMarkerSymbol(), Geometry = clone };
+                        }
+                        else
+                        {
+                            element = new GroupElementClass();
+                            var pc = clone as IPointCollection;
+                            if (pc != null)
+                            {
+                                var group = (IGroupElement)element;
+                                for (int i = 0; i < pc.PointCount; i++)
+                                {
+                                    group.AddElement(new MarkerElementClass
+                                    {
+                                        Symbol = CreateMarkerSymbol(),
+                                        Geometry = ((IClone)pc.get_Point(i)).Clone() as IGeometry
+                                    });
+                                }
+                            }
+                        }
+                        kind = GraphicShapeKind.Point;
+                        break;
+
+                    case esriGeometryType.esriGeometryPolyline:
+                    case esriGeometryType.esriGeometryLine:
+                        element = new LineElementClass { Symbol = CreateLineSymbol(), Geometry = clone };
+                        kind = GraphicShapeKind.Line;
+                        break;
+
+                    default:
+                        element = new PolygonElementClass { Symbol = CreateFillSymbol(), Geometry = clone };
+                        kind = GraphicShapeKind.Polygon;
+                        break;
+                }
+
+                container.AddElement(element, 0);
+                int id = _nextId++;
+                string finalLabel = string.IsNullOrWhiteSpace(label)
+                    ? string.Format("{0}. Đồ họa kết quả", id)
+                    : string.Format("{0}. {1}", id, label.Trim());
+
+                var entry = new GraphicEntry
+                {
+                    Id = id,
+                    Kind = kind,
+                    Label = finalLabel,
+                    Element = element
+                };
+                _entries.Add(entry);
+                RefreshGraphics();
+                RaiseGraphicsChanged();
+                EventHandler<GraphicEntry> added = GraphicAdded;
+                if (added != null) added(this, entry);
+                return entry;
+            }
+            catch
+            {
+                return null;
+            }
+            finally
+            {
+                _drawColor = prevColor;
+                _lineWidth = prevWidth;
+            }
+        }
+
         public void FlashEntry(GraphicEntry entry)
         {
             if (_disposed || entry == null || entry.Element == null) return;
