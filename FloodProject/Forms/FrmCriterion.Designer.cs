@@ -1,4 +1,4 @@
-namespace FloodProject.Forms
+﻿namespace FloodProject.Forms
 {
     partial class FrmCriterion
     {
@@ -49,6 +49,8 @@ namespace FloodProject.Forms
             this.rdoBoth = new System.Windows.Forms.RadioButton();
             this.lbl_cboStandardization = new System.Windows.Forms.Label();
             this.cboStandardization = new System.Windows.Forms.ComboBox();
+            this.lbl_txtFilter = new System.Windows.Forms.Label();
+            this.txtFilter = new System.Windows.Forms.TextBox();
             this.grpThreshold = new System.Windows.Forms.GroupBox();
             this.pnlThresholdBtn = new System.Windows.Forms.Panel();
             this.flwThreshold = new System.Windows.Forms.FlowLayoutPanel();
@@ -107,7 +109,7 @@ namespace FloodProject.Forms
             // grpInfo
             // 
             this.grpInfo.Dock = System.Windows.Forms.DockStyle.Top;
-            this.grpInfo.Size = new System.Drawing.Size(680, 176);
+            this.grpInfo.Size = new System.Drawing.Size(680, 207);
             this.grpInfo.TabStop = false;
             this.grpInfo.Text = "Thông tin tiêu chí";
             this.grpInfo.TabIndex = 1;
@@ -122,12 +124,13 @@ namespace FloodProject.Forms
             this.fldInfo.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 105F));
             this.fldInfo.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.fldInfo.Padding = new System.Windows.Forms.Padding(10, 8, 10, 8);
-            this.fldInfo.RowCount = 4;
+            this.fldInfo.RowCount = 5;
             this.fldInfo.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
             this.fldInfo.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
             this.fldInfo.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 37F));
             this.fldInfo.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
-            this.fldInfo.Size = new System.Drawing.Size(400, 146);
+            this.fldInfo.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
+            this.fldInfo.Size = new System.Drawing.Size(400, 177);
             this.fldInfo.TabIndex = 0;
             this.fldInfo.Controls.Add(this.lbl_txtCode, 0, 0);
             this.fldInfo.Controls.Add(this.txtCode, 1, 0);
@@ -143,6 +146,9 @@ namespace FloodProject.Forms
             this.fldInfo.Controls.Add(this.lbl_cboStandardization, 0, 3);
             this.fldInfo.Controls.Add(this.cboStandardization, 1, 3);
             this.fldInfo.SetColumnSpan(this.cboStandardization, 3);
+            this.fldInfo.Controls.Add(this.lbl_txtFilter, 0, 4);
+            this.fldInfo.Controls.Add(this.txtFilter, 1, 4);
+            this.fldInfo.SetColumnSpan(this.txtFilter, 3);
             // 
             // lbl_txtCode
             // 
@@ -292,9 +298,24 @@ namespace FloodProject.Forms
             this.cboStandardization.Size = new System.Drawing.Size(121, 23);
             this.cboStandardization.TabIndex = 11;
             // 
+            // lbl_txtFilter
+            // 
+            this.lbl_txtFilter.AutoSize = true;
+            this.lbl_txtFilter.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lbl_txtFilter.Size = new System.Drawing.Size(40, 15);
+            this.lbl_txtFilter.Text = "Điều kiện lọc";
+            this.lbl_txtFilter.TabIndex = 12;
+            // 
+            // txtFilter
+            // 
+            this.txtFilter.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtFilter.Size = new System.Drawing.Size(100, 23);
+            this.txtFilter.Text = "";
+            this.txtFilter.TabIndex = 13;
+            // 
             // grpThreshold
             // 
-            this.grpThreshold.Dock = System.Windows.Forms.DockStyle.Top;
+            this.grpThreshold.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpThreshold.Size = new System.Drawing.Size(680, 230);
             this.grpThreshold.TabStop = false;
             this.grpThreshold.Text = "Bảng ngưỡng (Reclassify) – khoảng liên tục, không chồng lấn, điểm 1–5";
@@ -375,7 +396,7 @@ namespace FloodProject.Forms
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(680, 452);
+            this.ClientSize = new System.Drawing.Size(680, 483);
             this.Controls.Add(this.grpThreshold);
             this.Controls.Add(this.grpInfo);
             this.Controls.Add(this.pnlBtn);
@@ -437,6 +458,8 @@ namespace FloodProject.Forms
         private System.Windows.Forms.RadioButton rdoBoth;
         private System.Windows.Forms.Label lbl_cboStandardization;
         private System.Windows.Forms.ComboBox cboStandardization;
+        private System.Windows.Forms.Label lbl_txtFilter;
+        private System.Windows.Forms.TextBox txtFilter;
         private System.Windows.Forms.GroupBox grpThreshold;
         private System.Windows.Forms.Panel pnlThresholdBtn;
         private System.Windows.Forms.FlowLayoutPanel flwThreshold;

@@ -124,6 +124,13 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmMain.Problem.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Models\ScenarioModels.cs" />
+    <Compile Include="Services\AnalysisSession.cs" />
+    <Compile Include="Services\CriteriaValidationService.cs" />
     <Compile Include="Services\AttributeEditService.cs" />
     <Compile Include="Services\AttributeTableService.cs" />
     <Compile Include="Services\DrawGraphicsService.cs" />
@@ -516,19 +523,11 @@
     <Compile Include="Forms\FrmCriteriaManager.Designer.cs">
       <DependentUpon>FrmCriteriaManager.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmCriteriaManager.Demo.cs">
-      <DependentUpon>FrmCriteriaManager.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmCriterion.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmCriterion.Designer.cs">
       <DependentUpon>FrmCriterion.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmCriterion.Demo.cs">
-      <DependentUpon>FrmCriterion.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmAnalysisEnvironment.cs">
       <SubType>Form</SubType>

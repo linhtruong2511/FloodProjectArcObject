@@ -1,0 +1,301 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace FloodProject.Models
+{
+    /// <summary>Vòng đời trạng thái của kịch bản phân tích (SRS mục 3.1.4).</summary>
+    public enum ScenarioStatus
+    {
+        Moi,
+        DaApDungTrongSo,
+        DaCoBanDoThichNghi,
+        DaXepHang,
+        CanChayLai
+    }
+
+    /// <summary>Loại tiêu chí đánh giá (RQ-01).</summary>
+    public enum CriterionType
+    {
+        NhanTo,
+        RangBuoc
+    }
+
+    /// <summary>Chiều tác động của tiêu chí nhân tố (RQ-01, RQ-05).</summary>
+    public enum ImpactDirection
+    {
+        Loi,
+        Hai
+    }
+
+    /// <summary>Phương pháp chuẩn hóa lớp tiêu chí (RQ-05).</summary>
+    public enum StandardizationMethod
+    {
+        PhanLoaiLai,
+        MinMax
+    }
+
+    /// <summary>
+    /// Một khoảng giá trị nửa mở [FromValue, ToValue) kèm điểm số trong bảng ngưỡng.
+    /// Khi ToValue là null, khoảng được hiểu là đến +∞.
+    /// </summary>
+    public sealed class ThresholdRange
+    {
+        public double FromValue { get; set; }
+        public double? ToValue { get; set; }
+        public int Score { get; set; }
+
+        public ThresholdRange Clone()
+        {
+            return new ThresholdRange
+            {
+                FromValue = this.FromValue,
+                ToValue = this.ToValue,
+                Score = this.Score
+            };
+        }
+
+        public string FormatFrom()
+        {
+            return FormatNumber(this.FromValue);
+        }
+
+        public string FormatTo()
+        {
+            return this.ToValue.HasValue ? FormatNumber(this.ToValue.Value) : "∞";
+        }
+
+        public static string FormatNumber(double value)
+        {
+            return value.ToString("0.###", CultureInfo.GetCultureInfo("vi-VN"));
+        }
+    }
+
+    /// <summary>Thực thể một tiêu chí trong bài toán lựa chọn vị trí trạm cứu hộ (SRS mục 2.8, 3.1.4).</summary>
+    public sealed class Criterion
+    {
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string SourceLayer { get; set; } = string.Empty;
+        public string FilterClause { get; set; } = string.Empty;
+        public CriterionType Type { get; set; } = CriterionType.NhanTo;
+        public ImpactDirection Direction { get; set; } = ImpactDirection.Hai;
+        public StandardizationMethod Standardization { get; set; } = StandardizationMethod.PhanLoaiLai;
+        public List<ThresholdRange> Thresholds { get; set; } = new List<ThresholdRange>();
+        public double? Weight { get; set; }
+
+        public string TypeDisplay
+        {
+            get { return this.Type == CriterionType.NhanTo ? "Nhân tố" : "Ràng buộc"; }
+        }
+
+        public string DirectionDisplay
+        {
+            get
+            {
+                if (this.Type == CriterionType.RangBuoc) return "—";
+                return this.Direction == ImpactDirection.Loi ? "Lợi (Benefit)" : "Hại (Cost)";
+            }
+        }
+
+        public string StandardizationDisplay
+        {
+            get
+            {
+                if (this.Type == CriterionType.RangBuoc) return "Nhị phân 0/1";
+                return this.Standardization == StandardizationMethod.PhanLoaiLai
+                    ? "Phân loại lại (Reclassify)"
+                    : "Min–Max";
+            }
+        }
+
+        public Criterion Clone()
+        {
+            return new Criterion
+            {
+                Code = this.Code,
+                Name = this.Name,
+                SourceLayer = this.SourceLayer,
+                FilterClause = this.FilterClause,
+                Type = this.Type,
+                Direction = this.Direction,
+                Standardization = this.Standardization,
+                Thresholds = (this.Thresholds ?? new List<ThresholdRange>())
+                    .Select(t => t.Clone())
+                    .ToList(),
+                Weight = this.Weight
+            };
+        }
+    }
+
+    /// <summary>Cấu hình môi trường phân tích raster dùng chung (UC11.2, RQ-02).</summary>
+    public sealed class AnalysisEnvironment
+    {
+        public string ExtentLayer { get; set; } = "RanhGioiNghienCuu";
+        public string MaskLayer { get; set; } = "RanhGioiNghienCuu";
+        public string SnapRasterLayer { get; set; } = "DEM_30m";
+        public double CellSizeMeters { get; set; } = 30.0;
+        public string CoordinateSystemCode { get; set; } = "EPSG:3405";
+        public string CoordinateSystemName { get; set; } = "VN-2000 / UTM 48N (EPSG:3405)";
+        public string OutputFolder { get; set; } = string.Empty;
+
+        public static AnalysisEnvironment CreateDefault()
+        {
+            return new AnalysisEnvironment();
+        }
+    }
+
+    /// <summary>Tham số phân tích dùng cho các bước tiếp theo (UC13, UC14, UC16).</summary>
+    public sealed class AnalysisParameters
+    {
+        public double ServiceRadiusMeters { get; set; } = 2000.0;
+        public double MinAreaSquareMeters { get; set; } = 5000.0;
+        public double FloodSafetyBufferMeters { get; set; } = 0.0;
+    }
+
+    /// <summary>Kết quả xác định trọng số AHP (sẽ hoàn thiện trong UC12).</summary>
+    public sealed class AhpResult
+    {
+        public string InputMethod { get; set; } = "AHP";
+        public List<string> FactorCodes { get; set; } = new List<string>();
+        public List<double> Weights { get; set; } = new List<double>();
+        public double[][] PairwiseMatrix { get; set; }
+        public double? LambdaMax { get; set; }
+        public double? CI { get; set; }
+        public double? CR { get; set; }
+
+        public bool IsConsistent()
+        {
+            if (string.Equals(this.InputMethod, "TrucTiep", StringComparison.OrdinalIgnoreCase))
+            {
+                return this.Weights != null && this.Weights.Count > 0 &&
+                       Math.Abs(this.Weights.Sum() - 1.0) <= 0.001;
+            }
+            return this.CR.HasValue && this.CR.Value < 0.10;
+        }
+    }
+
+    /// <summary>Kịch bản phân tích trung tâm (SRS mục 2.8, 3.1.4).</summary>
+    public sealed class Scenario
+    {
+        public string Code { get; set; } = "KB01";
+        public string Name { get; set; } = "Cơ sở";
+        public AnalysisEnvironment Environment { get; set; } = AnalysisEnvironment.CreateDefault();
+        public AnalysisParameters Parameters { get; set; } = new AnalysisParameters();
+        public List<Criterion> Criteria { get; set; } = new List<Criterion>();
+        public AhpResult Ahp { get; set; }
+        public ScenarioStatus Status { get; set; } = ScenarioStatus.Moi;
+        public bool NeedsWeightRecalc { get; set; }
+        public DateTime? SavedAt { get; set; }
+
+        public string DisplayTitle
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(this.Code)) return this.Name ?? "Kịch bản mới";
+                if (string.IsNullOrWhiteSpace(this.Name)) return this.Code;
+                return this.Code + " – " + this.Name;
+            }
+        }
+
+        public int FactorCount
+        {
+            get { return this.Criteria.Count(c => c.Type == CriterionType.NhanTo); }
+        }
+
+        public int ConstraintCount
+        {
+            get { return this.Criteria.Count(c => c.Type == CriterionType.RangBuoc); }
+        }
+
+        public void AddCriterion(Criterion criterion)
+        {
+            if (criterion == null) throw new ArgumentNullException(nameof(criterion));
+            this.Criteria.Add(criterion);
+            if (criterion.Type == CriterionType.NhanTo)
+            {
+                InvalidateWeights();
+            }
+            else
+            {
+                MarkNeedsRerunIfComputed();
+            }
+        }
+
+        public void UpdateCriterion(string originalCode, Criterion updated)
+        {
+            if (updated == null) throw new ArgumentNullException(nameof(updated));
+
+            int index = this.Criteria.FindIndex(c =>
+                string.Equals(c.Code, originalCode, StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                throw new InvalidOperationException("Không tìm thấy tiêu chí cần cập nhật: " + originalCode);
+            }
+
+            Criterion previous = this.Criteria[index];
+            bool affectsFactorSet =
+                previous.Type != updated.Type ||
+                (updated.Type == CriterionType.NhanTo &&
+                 !string.Equals(previous.Code, updated.Code, StringComparison.OrdinalIgnoreCase));
+
+            if (!affectsFactorSet && updated.Type == CriterionType.NhanTo)
+            {
+                updated.Weight = previous.Weight;
+            }
+
+            this.Criteria[index] = updated;
+
+            if (affectsFactorSet)
+            {
+                InvalidateWeights();
+            }
+            else
+            {
+                MarkNeedsRerunIfComputed();
+            }
+        }
+
+        public bool RemoveCriterion(string code)
+        {
+            int index = this.Criteria.FindIndex(c =>
+                string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return false;
+
+            Criterion removed = this.Criteria[index];
+            this.Criteria.RemoveAt(index);
+
+            if (removed.Type == CriterionType.NhanTo)
+            {
+                InvalidateWeights();
+            }
+            else
+            {
+                MarkNeedsRerunIfComputed();
+            }
+
+            return true;
+        }
+
+        public void InvalidateWeights()
+        {
+            this.Ahp = null;
+            foreach (Criterion criterion in this.Criteria)
+            {
+                criterion.Weight = null;
+            }
+            this.NeedsWeightRecalc = true;
+            this.Status = ScenarioStatus.Moi;
+        }
+
+        public void MarkNeedsRerunIfComputed()
+        {
+            if (this.Status == ScenarioStatus.DaCoBanDoThichNghi ||
+                this.Status == ScenarioStatus.DaXepHang)
+            {
+                this.Status = ScenarioStatus.CanChayLai;
+            }
+        }
+    }
+}

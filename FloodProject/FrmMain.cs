@@ -37,6 +37,7 @@ namespace FloodProject
             InitializeToc();
             InitializeQuery();
             InitializeSurvey();
+            InitializeProblem();
             UpdateWindowTitle();
             UpdateDocumentStatus("Sẵn sàng");
         }

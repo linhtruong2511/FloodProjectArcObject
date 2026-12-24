@@ -41,7 +41,6 @@ namespace FloodProject
             this.tbScaleBar.Click += (s, e) => FormHub.ShowDialogOf<FrmPageSetup>(this);
             this.tbNorthArrow.Click += (s, e) => FormHub.ShowDialogOf<FrmPageSetup>(this);
             this.tbExportMap.Click += (s, e) => FormHub.ShowDialogOf<FrmExportMap>(this);
-            this.mnuCriteriaMgr.Click += (s, e) => FormHub.ShowDialogOf<FrmCriteriaManager>(this);
             this.mnuEnvironment.Click += (s, e) => FormHub.ShowDialogOf<FrmAnalysisEnvironment>(this);
             this.mnuOpenScenario.Click += (s, e) => FormHub.ShowDialogOf<FrmOpenScenario>(this);
             this.mnuSaveScenario.Click += (s, e) => FormHub.ShowDialogOf<FrmSaveScenario>(this);
