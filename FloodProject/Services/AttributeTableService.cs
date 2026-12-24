@@ -570,6 +570,13 @@ namespace FloodProject.Services
                 {
                     activeView.Extent = zoomEnvelope;
                     activeView.Refresh();
+
+                    // Ép vẽ xong khung nhìn mới trước khi flash để không bị flash trên ảnh cũ / sai vị trí.
+                    mapControl.Update();
+                    if (activeView.ScreenDisplay != null)
+                    {
+                        activeView.ScreenDisplay.UpdateWindow();
+                    }
                 }
 
                 if (flash && geometriesToFlash.Count > 0)
@@ -738,24 +745,130 @@ namespace FloodProject.Services
         {
             if (mapControl == null || geometries == null || geometries.Count == 0) return;
 
-            for (int i = 0; i < geometries.Count; i++)
-            {
-                IGeometry geom = geometries[i];
-                if (geom == null || geom.IsEmpty) continue;
+            IGeometry combined = null;
+            bool ownsCombined = false;
+            object symbol = null;
 
-                object symbol = CreateFlashSymbol(geom.GeometryType);
-                try
+            try
+            {
+                if (geometries.Count == 1)
                 {
-                    mapControl.FlashShape(geom, 2, 120, symbol);
+                    combined = geometries[0];
                 }
-                catch
+                else
                 {
-                    // bỏ qua nếu thiết bị đồ họa tạm thời không vẽ được flash
+                    combined = CombineGeometriesForFlash(geometries);
+                    ownsCombined = combined != null;
                 }
-                finally
+
+                if (combined == null || combined.IsEmpty) return;
+
+                symbol = CreateFlashSymbol(combined.GeometryType);
+                mapControl.FlashShape(combined, 2, 120, symbol);
+            }
+            catch
+            {
+                // bỏ qua nếu thiết bị đồ họa tạm thời không vẽ được flash
+            }
+            finally
+            {
+                ArcComHelper.ReleaseComObject(symbol);
+                if (ownsCombined)
                 {
-                    ArcComHelper.ReleaseComObject(symbol);
+                    ArcComHelper.ReleaseComObject(combined);
                 }
+            }
+        }
+
+        private static IGeometry CombineGeometriesForFlash(IList<IGeometry> geometries)
+        {
+            IGeometry first = geometries.FirstOrDefault(g => g != null && !g.IsEmpty);
+            if (first == null) return null;
+
+            object missing = Type.Missing;
+            switch (first.GeometryType)
+            {
+                case esriGeometryType.esriGeometryPoint:
+                case esriGeometryType.esriGeometryMultipoint:
+                {
+                    var multipoint = new MultipointClass { SpatialReference = first.SpatialReference };
+                    var pointCol = (IPointCollection)multipoint;
+                    for (int i = 0; i < geometries.Count; i++)
+                    {
+                        IGeometry g = geometries[i];
+                        if (g == null || g.IsEmpty) continue;
+                        if (g is IPoint pt)
+                        {
+                            pointCol.AddPoint(pt, ref missing, ref missing);
+                        }
+                        else if (g is IPointCollection pc)
+                        {
+                            pointCol.AddPointCollection(pc);
+                        }
+                    }
+                    return multipoint;
+                }
+
+                case esriGeometryType.esriGeometryPolyline:
+                case esriGeometryType.esriGeometryLine:
+                {
+                    var polyline = new PolylineClass { SpatialReference = first.SpatialReference };
+                    var targetCol = (IGeometryCollection)polyline;
+                    for (int i = 0; i < geometries.Count; i++)
+                    {
+                        IGeometry g = geometries[i];
+                        if (g == null || g.IsEmpty) continue;
+                        if (g is IGeometryCollection srcCol)
+                        {
+                            targetCol.AddGeometryCollection(srcCol);
+                        }
+                    }
+                    return polyline;
+                }
+
+                case esriGeometryType.esriGeometryPolygon:
+                {
+                    IGeometryBag bag = new GeometryBagClass { SpatialReference = first.SpatialReference };
+                    try
+                    {
+                        var bagCol = (IGeometryCollection)bag;
+                        for (int i = 0; i < geometries.Count; i++)
+                        {
+                            IGeometry g = geometries[i];
+                            if (g != null && !g.IsEmpty)
+                            {
+                                bagCol.AddGeometry(g, ref missing, ref missing);
+                            }
+                        }
+
+                        var unionPoly = new PolygonClass { SpatialReference = first.SpatialReference };
+                        ((ITopologicalOperator)unionPoly).ConstructUnion((IEnumGeometry)bag);
+                        return unionPoly;
+                    }
+                    catch
+                    {
+                        // Fallback nếu có hình học lỗi topology: vẫn gộp các ring để flash đồng loạt.
+                        var fallback = new PolygonClass { SpatialReference = first.SpatialReference };
+                        var targetCol = (IGeometryCollection)fallback;
+                        for (int i = 0; i < geometries.Count; i++)
+                        {
+                            IGeometry g = geometries[i];
+                            if (g == null || g.IsEmpty) continue;
+                            if (g is IGeometryCollection srcCol)
+                            {
+                                targetCol.AddGeometryCollection(srcCol);
+                            }
+                        }
+                        return fallback;
+                    }
+                    finally
+                    {
+                        ArcComHelper.ReleaseComObject(bag);
+                    }
+                }
+
+                default:
+                    return null;
             }
         }
 
