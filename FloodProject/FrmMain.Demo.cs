@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using FloodProject.Forms;
@@ -29,9 +29,6 @@ namespace FloodProject
             this.tbScaleBar.Click += (s, e) => FormHub.ShowDialogOf<FrmPageSetup>(this);
             this.tbNorthArrow.Click += (s, e) => FormHub.ShowDialogOf<FrmPageSetup>(this);
             this.tbExportMap.Click += (s, e) => FormHub.ShowDialogOf<FrmExportMap>(this);
-            this.mnuEnvironment.Click += (s, e) => FormHub.ShowDialogOf<FrmAnalysisEnvironment>(this);
-            this.mnuOpenScenario.Click += (s, e) => FormHub.ShowDialogOf<FrmOpenScenario>(this);
-            this.mnuSaveScenario.Click += (s, e) => FormHub.ShowDialogOf<FrmSaveScenario>(this);
             this.mnuWeights.Click += (s, e) => FormHub.ShowDialogOf<FrmAhpWeights>(this);
             this.mnuSuitability.Click += (s, e) => FormHub.ShowDialogOf<FrmSuitabilityMap>(this);
             this.mnuSelectOption.Click += (s, e) => FormHub.ShowTool<FrmOptionSelection>(this);

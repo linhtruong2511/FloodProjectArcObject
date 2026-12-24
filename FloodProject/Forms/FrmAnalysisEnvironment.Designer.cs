@@ -43,6 +43,8 @@ namespace FloodProject.Forms
             this.numCellSize = new System.Windows.Forms.NumericUpDown();
             this.lbl_cboCRS = new System.Windows.Forms.Label();
             this.cboCRS = new System.Windows.Forms.ComboBox();
+            this.lbl_cboSnapRaster = new System.Windows.Forms.Label();
+            this.cboSnapRaster = new System.Windows.Forms.ComboBox();
             this.grpResult = new System.Windows.Forms.GroupBox();
             this.fldResult = new System.Windows.Forms.TableLayoutPanel();
             this.lbl_txtFolderFlow = new System.Windows.Forms.Label();
@@ -131,7 +133,7 @@ namespace FloodProject.Forms
             // grpExtent
             // 
             this.grpExtent.Dock = System.Windows.Forms.DockStyle.Top;
-            this.grpExtent.Size = new System.Drawing.Size(640, 170);
+            this.grpExtent.Size = new System.Drawing.Size(640, 201);
             this.grpExtent.TabStop = false;
             this.grpExtent.Text = "Phạm vi và lưới";
             this.grpExtent.TabIndex = 1;
@@ -144,21 +146,24 @@ namespace FloodProject.Forms
             this.fldExtent.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 140F));
             this.fldExtent.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.fldExtent.Padding = new System.Windows.Forms.Padding(10, 8, 10, 8);
-            this.fldExtent.RowCount = 4;
+            this.fldExtent.RowCount = 5;
             this.fldExtent.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
             this.fldExtent.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
             this.fldExtent.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
             this.fldExtent.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
-            this.fldExtent.Size = new System.Drawing.Size(400, 140);
+            this.fldExtent.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
+            this.fldExtent.Size = new System.Drawing.Size(400, 171);
             this.fldExtent.TabIndex = 0;
             this.fldExtent.Controls.Add(this.lbl_cboExtent, 0, 0);
             this.fldExtent.Controls.Add(this.cboExtent, 1, 0);
             this.fldExtent.Controls.Add(this.lbl_cboMask, 0, 1);
             this.fldExtent.Controls.Add(this.cboMask, 1, 1);
-            this.fldExtent.Controls.Add(this.lbl_numCellSize, 0, 2);
-            this.fldExtent.Controls.Add(this.numCellSize, 1, 2);
-            this.fldExtent.Controls.Add(this.lbl_cboCRS, 0, 3);
-            this.fldExtent.Controls.Add(this.cboCRS, 1, 3);
+            this.fldExtent.Controls.Add(this.lbl_cboSnapRaster, 0, 2);
+            this.fldExtent.Controls.Add(this.cboSnapRaster, 1, 2);
+            this.fldExtent.Controls.Add(this.lbl_numCellSize, 0, 3);
+            this.fldExtent.Controls.Add(this.numCellSize, 1, 3);
+            this.fldExtent.Controls.Add(this.lbl_cboCRS, 0, 4);
+            this.fldExtent.Controls.Add(this.cboCRS, 1, 4);
             // 
             // lbl_cboExtent
             // 
@@ -199,6 +204,22 @@ namespace FloodProject.Forms
             this.cboMask.SelectedIndex = 0;
             this.cboMask.Size = new System.Drawing.Size(121, 23);
             this.cboMask.TabIndex = 3;
+            // 
+            // lbl_cboSnapRaster
+            // 
+            this.lbl_cboSnapRaster.AutoSize = true;
+            this.lbl_cboSnapRaster.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lbl_cboSnapRaster.Size = new System.Drawing.Size(40, 15);
+            this.lbl_cboSnapRaster.Text = "Raster căn lưới (Snap)";
+            this.lbl_cboSnapRaster.TabIndex = 4;
+            // 
+            // cboSnapRaster
+            // 
+            this.cboSnapRaster.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboSnapRaster.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSnapRaster.FormattingEnabled = true;
+            this.cboSnapRaster.Size = new System.Drawing.Size(121, 23);
+            this.cboSnapRaster.TabIndex = 5;
             // 
             // lbl_numCellSize
             // 
@@ -432,7 +453,7 @@ namespace FloodProject.Forms
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(640, 443);
+            this.ClientSize = new System.Drawing.Size(640, 474);
             this.Controls.Add(this.grpCalc);
             this.Controls.Add(this.grpResult);
             this.Controls.Add(this.grpExtent);
@@ -491,6 +512,8 @@ namespace FloodProject.Forms
         private System.Windows.Forms.NumericUpDown numCellSize;
         private System.Windows.Forms.Label lbl_cboCRS;
         private System.Windows.Forms.ComboBox cboCRS;
+        private System.Windows.Forms.Label lbl_cboSnapRaster;
+        private System.Windows.Forms.ComboBox cboSnapRaster;
         private System.Windows.Forms.GroupBox grpResult;
         private System.Windows.Forms.TableLayoutPanel fldResult;
         private System.Windows.Forms.Label lbl_txtFolderFlow;

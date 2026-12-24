@@ -47,10 +47,13 @@ namespace FloodProject.Forms
             this.tbEdit.Click += (s, e) => EditSelectedCriterion();
             this.tbDelete.Click += (s, e) => DeleteSelectedCriterion();
 
-            // Các nút chuyển tiếp sang UC11.2, UC11.3, UC12 (sẽ gắn logic thật ở bước tiếp theo)
+            // Các nút chuyển tiếp sang UC11.2, UC11.3 và UC12
             this.tbEnvironment.Click += (s, e) =>
             {
-                FormHub.ShowDialogOf<FrmAnalysisEnvironment>(this);
+                using (var form = new FrmAnalysisEnvironment(_session))
+                {
+                    form.ShowDialog(this);
+                }
                 RefreshStatusBar();
             };
             this.tbWeights.Click += (s, e) =>
@@ -60,12 +63,20 @@ namespace FloodProject.Forms
             };
             this.tbOpenScenario.Click += (s, e) =>
             {
-                FormHub.ShowDialogOf<FrmOpenScenario>(this);
-                RefreshCriteriaList(null);
+                using (var form = new FrmOpenScenario(_session))
+                {
+                    if (form.ShowDialog(this) == DialogResult.OK)
+                    {
+                        RefreshCriteriaList(null);
+                    }
+                }
             };
             this.tbSaveScenario.Click += (s, e) =>
             {
-                FormHub.ShowDialogOf<FrmSaveScenario>(this);
+                using (var form = new FrmSaveScenario(_session))
+                {
+                    form.ShowDialog(this);
+                }
                 RefreshStatusBar();
             };
 
