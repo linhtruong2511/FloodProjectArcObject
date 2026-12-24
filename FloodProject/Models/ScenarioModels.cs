@@ -325,6 +325,48 @@ namespace FloodProject.Models
             this.Status = ScenarioStatus.Moi;
         }
 
+        /// <summary>
+        /// Áp dụng kết quả trọng số AHP (hoặc nhập trực tiếp) vào kịch bản (UC12 / SRS mục 3.1.4).
+        /// Nếu kịch bản đã từng có bản đồ thích nghi hoặc xếp hạng thì đánh dấu cần chạy lại.
+        /// </summary>
+        public void ApplyWeights(AhpResult ahpResult)
+        {
+            if (ahpResult == null) throw new ArgumentNullException(nameof(ahpResult));
+
+            this.Ahp = ahpResult;
+
+            foreach (Criterion criterion in this.Criteria)
+            {
+                if (criterion.Type != CriterionType.NhanTo)
+                {
+                    criterion.Weight = null;
+                    continue;
+                }
+
+                int idx = ahpResult.FactorCodes != null
+                    ? ahpResult.FactorCodes.FindIndex(c =>
+                        string.Equals(c, criterion.Code, StringComparison.OrdinalIgnoreCase))
+                    : -1;
+
+                criterion.Weight = (idx >= 0 && ahpResult.Weights != null && idx < ahpResult.Weights.Count)
+                    ? (double?)ahpResult.Weights[idx]
+                    : null;
+            }
+
+            this.NeedsWeightRecalc = false;
+
+            if (this.Status == ScenarioStatus.DaCoBanDoThichNghi ||
+                this.Status == ScenarioStatus.DaXepHang ||
+                this.Status == ScenarioStatus.CanChayLai)
+            {
+                this.Status = ScenarioStatus.CanChayLai;
+            }
+            else
+            {
+                this.Status = ScenarioStatus.DaApDungTrongSo;
+            }
+        }
+
         public void MarkNeedsRerunIfComputed()
         {
             if (this.Status == ScenarioStatus.DaCoBanDoThichNghi ||

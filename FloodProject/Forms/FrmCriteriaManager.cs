@@ -58,7 +58,19 @@ namespace FloodProject.Forms
             };
             this.tbWeights.Click += (s, e) =>
             {
-                FormHub.ShowDialogOf<FrmAhpWeights>(this);
+                if (_session.CurrentScenario.FactorCount < 2)
+                {
+                    MessageHelper.Warn(
+                        this,
+                        "Kịch bản hiện tại cần có ít nhất 2 tiêu chí loại nhân tố để xác định trọng số AHP (UC12).",
+                        "Chưa đủ tiêu chí nhân tố");
+                    return;
+                }
+
+                using (var form = new FrmAhpWeights(_session))
+                {
+                    form.ShowDialog(this);
+                }
                 RefreshStatusBar();
             };
             this.tbOpenScenario.Click += (s, e) =>
