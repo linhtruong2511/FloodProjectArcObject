@@ -1253,7 +1253,7 @@ namespace FloodProject.Services
             return rawValue;
         }
 
-        private static List<double> ComputeUpperBounds(
+        internal static List<double> ComputeUpperBounds(
             List<double> sortedValues,
             int requestedClasses,
             ClassificationMethod method)

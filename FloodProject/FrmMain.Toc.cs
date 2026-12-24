@@ -11,10 +11,11 @@ namespace FloodProject
 {
     /// <summary>
     /// Quản lý lớp trên TOC (UC03.2 / NT-08), xem thông tin lớp (UC03.3 / NT-12),
-    /// thiết lập ký hiệu lớp vector (UC04.1 / NT-09) và ghi nhãn đối tượng (UC04.2 / NT-10):
+    /// thiết lập ký hiệu lớp vector (UC04.1 / NT-09), ghi nhãn đối tượng (UC04.2 / NT-10)
+    /// và hiển thị lớp raster (UC04.3 / NT-11):
     /// bật/tắt hiển thị, đổi tên, gỡ lớp khỏi bản đồ, thiết lập tỷ lệ hiển thị,
     /// kéo thả đổi thứ tự lớp, sửa nhãn trực tiếp trên TOC, menu ngữ cảnh chuột phải,
-    /// hiển thị thuộc tính chi tiết lớp vector / raster, cấu hình renderer và nhãn lớp vector.
+    /// hiển thị thuộc tính chi tiết, cấu hình renderer vector/raster và nhãn lớp vector.
     /// </summary>
     public partial class FrmMain
     {
@@ -35,6 +36,7 @@ namespace FloodProject
             this.mnuTocScale.Click += (s, e) => HandleSetContextLayerScale();
             this.mnuTocSymbologyV.Click += (s, e) => HandleVectorSymbology();
             this.mnuTocLabels.Click += (s, e) => HandleLayerLabels();
+            this.mnuTocSymbologyR.Click += (s, e) => HandleRasterSymbology();
             this.mnuTocPropsV.Click += (s, e) => HandleShowContextLayerInfo();
             this.mnuTocPropsR.Click += (s, e) => HandleShowContextLayerInfo();
 
@@ -101,6 +103,7 @@ namespace FloodProject
             this.mnuTocLabels.Enabled = isFeature && isValid;
             this.mnuTocAttrTable.Visible = isFeature;
             this.mnuTocSymbologyR.Visible = isRaster;
+            this.mnuTocSymbologyR.Enabled = isRaster && isValid;
             this.mnuTocPropsV.Visible = isFeature;
             this.mnuTocPropsR.Visible = isRaster;
 
@@ -334,6 +337,36 @@ namespace FloodProject
             RefreshAfterTocLayerChange(redrawMap: true, updateStatusDetails: false);
             MarkDirty();
             this.slMessage.Text = (labelsEnabled ? "Đã bật nhãn lớp: " : "Đã tắt nhãn lớp: ") + layerName;
+        }
+
+        private void HandleRasterSymbology()
+        {
+            ILayer layer = ResolveContextOrSelectedLayer();
+            if (layer == null)
+            {
+                MessageHelper.Info(this, MapNavigationService.SelectLayerPrompt);
+                return;
+            }
+
+            var rasterLayer = layer as IRasterLayer;
+            if (!RasterSymbologyService.IsValidRasterLayer(rasterLayer))
+            {
+                MessageHelper.Warn(this, RasterSymbologyService.InvalidLayerError, "Hiển thị lớp raster");
+                return;
+            }
+
+            using (var dlg = new FrmRasterSymbology(rasterLayer))
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+            }
+
+            string layerName = TocLayerService.GetLayerDisplayName(layer);
+            RefreshAfterTocLayerChange(redrawMap: true, updateStatusDetails: false);
+            MarkDirty();
+            this.slMessage.Text = "Đã cập nhật hiển thị lớp raster: " + layerName;
         }
 
         private void HandleShowContextLayerInfo()
