@@ -10,11 +10,11 @@ using FloodProject.Utils;
 namespace FloodProject
 {
     /// <summary>
-    /// Quản lý lớp trên TOC (UC03.2 / NT-08), xem thông tin lớp (UC03.3 / NT-12)
-    /// và thiết lập ký hiệu lớp vector (UC04.1 / NT-09):
+    /// Quản lý lớp trên TOC (UC03.2 / NT-08), xem thông tin lớp (UC03.3 / NT-12),
+    /// thiết lập ký hiệu lớp vector (UC04.1 / NT-09) và ghi nhãn đối tượng (UC04.2 / NT-10):
     /// bật/tắt hiển thị, đổi tên, gỡ lớp khỏi bản đồ, thiết lập tỷ lệ hiển thị,
     /// kéo thả đổi thứ tự lớp, sửa nhãn trực tiếp trên TOC, menu ngữ cảnh chuột phải,
-    /// hiển thị thuộc tính chi tiết lớp vector / raster và cấu hình renderer lớp vector.
+    /// hiển thị thuộc tính chi tiết lớp vector / raster, cấu hình renderer và nhãn lớp vector.
     /// </summary>
     public partial class FrmMain
     {
@@ -34,6 +34,7 @@ namespace FloodProject
             this.mnuTocRemove.Click += (s, e) => HandleRemoveContextLayer();
             this.mnuTocScale.Click += (s, e) => HandleSetContextLayerScale();
             this.mnuTocSymbologyV.Click += (s, e) => HandleVectorSymbology();
+            this.mnuTocLabels.Click += (s, e) => HandleLayerLabels();
             this.mnuTocPropsV.Click += (s, e) => HandleShowContextLayerInfo();
             this.mnuTocPropsR.Click += (s, e) => HandleShowContextLayerInfo();
 
@@ -97,6 +98,7 @@ namespace FloodProject
             this.mnuTocSymbologyV.Visible = isFeature;
             this.mnuTocSymbologyV.Enabled = isFeature && isValid;
             this.mnuTocLabels.Visible = isFeature;
+            this.mnuTocLabels.Enabled = isFeature && isValid;
             this.mnuTocAttrTable.Visible = isFeature;
             this.mnuTocSymbologyR.Visible = isRaster;
             this.mnuTocPropsV.Visible = isFeature;
@@ -300,6 +302,38 @@ namespace FloodProject
             RefreshAfterTocLayerChange(redrawMap: true, updateStatusDetails: false);
             MarkDirty();
             this.slMessage.Text = "Đã cập nhật ký hiệu lớp: " + layerName;
+        }
+
+        private void HandleLayerLabels()
+        {
+            ILayer layer = ResolveContextOrSelectedLayer();
+            if (layer == null)
+            {
+                MessageHelper.Info(this, MapNavigationService.SelectLayerPrompt);
+                return;
+            }
+
+            var featureLayer = layer as IFeatureLayer;
+            if (!VectorSymbologyService.IsValidGeoFeatureLayer(featureLayer))
+            {
+                MessageHelper.Warn(this, LayerLabelService.InvalidLayerError, "Ghi nhãn đối tượng");
+                return;
+            }
+
+            bool labelsEnabled;
+            using (var dlg = new FrmLayerLabels(featureLayer))
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                labelsEnabled = dlg.LabelsEnabled;
+            }
+
+            string layerName = TocLayerService.GetLayerDisplayName(layer);
+            RefreshAfterTocLayerChange(redrawMap: true, updateStatusDetails: false);
+            MarkDirty();
+            this.slMessage.Text = (labelsEnabled ? "Đã bật nhãn lớp: " : "Đã tắt nhãn lớp: ") + layerName;
         }
 
         private void HandleShowContextLayerInfo()
