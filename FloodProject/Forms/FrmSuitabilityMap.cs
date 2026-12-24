@@ -38,6 +38,7 @@ namespace FloodProject.Forms
             this.ucCreateCriterionLayer.BindSession(_session, _refreshMapCallback);
             this.ucStandardize.BindSession(_session, _refreshMapCallback);
             this.ucConstraints.BindSession(_session, _refreshMapCallback);
+            this.ucOverlay.BindSession(_session, _refreshMapCallback);
             this.tabSteps.SelectedIndexChanged += (s, e) =>
             {
                 if (this.tabSteps.SelectedTab == this.tpStandard && !this.ucStandardize.IsRunning)
@@ -47,6 +48,10 @@ namespace FloodProject.Forms
                 else if (this.tabSteps.SelectedTab == this.tpConstraints && !this.ucConstraints.IsRunning)
                 {
                     this.ucConstraints.RefreshView();
+                }
+                else if (this.tabSteps.SelectedTab == this.tpOverlay && !this.ucOverlay.IsRunning)
+                {
+                    this.ucOverlay.RefreshView();
                 }
             };
             RefreshScenarioHeader();
@@ -72,11 +77,12 @@ namespace FloodProject.Forms
         {
             if (this.IsDisposed) return;
             RefreshScenarioHeader();
-            if (!this.ucCreateCriterionLayer.IsRunning && !this.ucStandardize.IsRunning && !this.ucConstraints.IsRunning)
+            if (!this.ucCreateCriterionLayer.IsRunning && !this.ucStandardize.IsRunning && !this.ucConstraints.IsRunning && !this.ucOverlay.IsRunning)
             {
                 this.ucCreateCriterionLayer.RefreshView();
                 this.ucStandardize.RefreshView();
                 this.ucConstraints.RefreshView();
+                this.ucOverlay.RefreshView();
             }
         }
 
@@ -106,7 +112,7 @@ namespace FloodProject.Forms
 
         private void OpenWeightsDialog()
         {
-            if (this.ucCreateCriterionLayer.IsRunning || this.ucStandardize.IsRunning || this.ucConstraints.IsRunning) return;
+            if (this.ucCreateCriterionLayer.IsRunning || this.ucStandardize.IsRunning || this.ucConstraints.IsRunning || this.ucOverlay.IsRunning) return;
 
             if (_session.CurrentScenario.FactorCount < 2)
             {
@@ -126,10 +132,17 @@ namespace FloodProject.Forms
             this.ucCreateCriterionLayer.RefreshView();
             this.ucStandardize.RefreshView();
             this.ucConstraints.RefreshView();
+            this.ucOverlay.RefreshView();
         }
 
         private void FrmSuitabilityMap_FormClosing(object sender, FormClosingEventArgs e)
         {
+            if (this.ucOverlay.IsRunning)
+            {
+                MessageHelper.Warn(this, "Đang chạy chồng xếp bản đồ thích nghi. Vui lòng chờ hoàn tất trước khi đóng.", "Đang xử lý");
+                e.Cancel = true;
+                return;
+            }
             if (this.ucConstraints.IsRunning)
             {
                 MessageHelper.Warn(this, "Đang tạo lớp ràng buộc tổng hợp. Vui lòng chờ hoàn tất trước khi đóng.", "Đang xử lý");

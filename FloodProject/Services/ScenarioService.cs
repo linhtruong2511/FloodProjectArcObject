@@ -82,6 +82,68 @@ namespace FloodProject.Services
 
         [XmlElement("ahp")]
         public AhpXmlDto Ahp { get; set; }
+
+        [XmlElement("ketQuaThichNghi")]
+        public SuitabilityXmlDto Suitability { get; set; }
+    }
+
+    public sealed class SuitabilityXmlDto
+    {
+        [XmlElement("tenLopS")]
+        public string ScoreRasterName { get; set; }
+
+        [XmlElement("duongDanS")]
+        public string ScoreRasterPath { get; set; }
+
+        [XmlElement("tenLopMuc")]
+        public string LevelRasterName { get; set; }
+
+        [XmlElement("duongDanMuc")]
+        public string LevelRasterPath { get; set; }
+
+        [XmlElement("thangDiem")]
+        public string ScaleCode { get; set; }
+
+        [XmlArray("nguongMuc")]
+        [XmlArrayItem("GiaTri")]
+        public List<double> LevelThresholds { get; set; } = new List<double>();
+
+        [XmlElement("diemMin")]
+        public double ScoreMin { get; set; }
+
+        [XmlElement("diemMax")]
+        public double ScoreMax { get; set; }
+
+        [XmlElement("soOTaiChuanHoaTrongSo")]
+        public long ReweightedCellCount { get; set; }
+
+        [XmlElement("thoiGianTinh")]
+        public string ComputedAt { get; set; }
+
+        [XmlArray("dsThongKe")]
+        [XmlArrayItem("Muc")]
+        public List<LevelStatXmlDto> LevelStats { get; set; } = new List<LevelStatXmlDto>();
+    }
+
+    public sealed class LevelStatXmlDto
+    {
+        [XmlElement("maMuc")]
+        public int LevelCode { get; set; }
+
+        [XmlElement("tenMuc")]
+        public string LevelName { get; set; }
+
+        [XmlElement("mauHex")]
+        public string ColorHex { get; set; }
+
+        [XmlElement("soO")]
+        public long CellCount { get; set; }
+
+        [XmlElement("dienTich_ha")]
+        public double AreaHectares { get; set; }
+
+        [XmlElement("tyLe")]
+        public double Percent { get; set; }
     }
 
     public sealed class EnvironmentXmlDto
@@ -769,6 +831,39 @@ namespace FloodProject.Services
                 };
             }
 
+            object suitabilityObject = null;
+            if (scenario.Suitability != null)
+            {
+                var statsList = new List<object>();
+                foreach (LevelStatistic st in scenario.Suitability.LevelStats ?? new List<LevelStatistic>())
+                {
+                    statsList.Add(new Dictionary<string, object>
+                    {
+                        { "maMuc", st.LevelCode },
+                        { "tenMuc", st.LevelName ?? string.Empty },
+                        { "mauHex", st.ColorHex ?? string.Empty },
+                        { "soO", st.CellCount },
+                        { "dienTich_ha", st.AreaHectares },
+                        { "tyLe", st.Percent }
+                    });
+                }
+
+                suitabilityObject = new Dictionary<string, object>
+                {
+                    { "tenLopS", scenario.Suitability.ScoreRasterName ?? string.Empty },
+                    { "duongDanS", scenario.Suitability.ScoreRasterPath ?? string.Empty },
+                    { "tenLopMuc", scenario.Suitability.LevelRasterName ?? string.Empty },
+                    { "duongDanMuc", scenario.Suitability.LevelRasterPath ?? string.Empty },
+                    { "thangDiem", scenario.Suitability.ScaleCode ?? "1-5" },
+                    { "nguongMuc", (scenario.Suitability.LevelThresholds ?? new List<double>()).Cast<object>().ToList() },
+                    { "diemMin", scenario.Suitability.ScoreMin },
+                    { "diemMax", scenario.Suitability.ScoreMax },
+                    { "soOTaiChuanHoaTrongSo", scenario.Suitability.ReweightedCellCount },
+                    { "thoiGianTinh", scenario.Suitability.ComputedAt.HasValue ? scenario.Suitability.ComputedAt.Value.ToString("o", CultureInfo.InvariantCulture) : null },
+                    { "dsThongKe", statsList }
+                };
+            }
+
             return new Dictionary<string, object>
             {
                 { "maKichBan", scenario.Code ?? string.Empty },
@@ -799,7 +894,8 @@ namespace FloodProject.Services
                     }
                 },
                 { "tieuChi", criteriaList },
-                { "ahp", ahpObject }
+                { "ahp", ahpObject },
+                { "ketQuaThichNghi", suitabilityObject }
             };
         }
 
@@ -974,6 +1070,53 @@ namespace FloodProject.Services
                 scenario.Ahp = ahp;
             }
 
+            Dictionary<string, object> suitDict = ReadDict(root, "ketQuaThichNghi");
+            if (suitDict != null)
+            {
+                var suit = new SuitabilityResult
+                {
+                    ScoreRasterName = ReadString(suitDict, "tenLopS"),
+                    ScoreRasterPath = ReadString(suitDict, "duongDanS"),
+                    LevelRasterName = ReadString(suitDict, "tenLopMuc"),
+                    LevelRasterPath = ReadString(suitDict, "duongDanMuc"),
+                    ScaleCode = ReadString(suitDict, "thangDiem", "1-5"),
+                    LevelThresholds = ReadDoubleList(suitDict, "nguongMuc"),
+                    ScoreMin = ReadDouble(suitDict, "diemMin", 0.0),
+                    ScoreMax = ReadDouble(suitDict, "diemMax", 0.0),
+                    ReweightedCellCount = (long)ReadDouble(suitDict, "soOTaiChuanHoaTrongSo", 0.0),
+                    LevelStats = new List<LevelStatistic>()
+                };
+
+                string compText = ReadString(suitDict, "thoiGianTinh");
+                DateTime compDate;
+                if (!string.IsNullOrEmpty(compText) &&
+                    DateTime.TryParse(compText, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out compDate))
+                {
+                    suit.ComputedAt = compDate;
+                }
+
+                object rawStats;
+                if (suitDict.TryGetValue("dsThongKe", out rawStats) && rawStats is IList)
+                {
+                    foreach (object item in (IList)rawStats)
+                    {
+                        var stDict = item as Dictionary<string, object>;
+                        if (stDict == null) continue;
+                        suit.LevelStats.Add(new LevelStatistic
+                        {
+                            LevelCode = ReadInt(stDict, "maMuc", 0),
+                            LevelName = ReadString(stDict, "tenMuc"),
+                            ColorHex = ReadString(stDict, "mauHex"),
+                            CellCount = (long)ReadDouble(stDict, "soO", 0.0),
+                            AreaHectares = ReadDouble(stDict, "dienTich_ha", 0.0),
+                            Percent = ReadDouble(stDict, "tyLe", 0.0)
+                        });
+                    }
+                }
+
+                scenario.Suitability = suit;
+            }
+
             return scenario;
         }
 
@@ -1067,6 +1210,34 @@ namespace FloodProject.Services
                                 Values = r != null ? r.ToList() : new List<double>()
                             })
                             .ToList()
+                };
+            }
+
+            if (scenario.Suitability != null)
+            {
+                dto.Suitability = new SuitabilityXmlDto
+                {
+                    ScoreRasterName = scenario.Suitability.ScoreRasterName ?? string.Empty,
+                    ScoreRasterPath = scenario.Suitability.ScoreRasterPath ?? string.Empty,
+                    LevelRasterName = scenario.Suitability.LevelRasterName ?? string.Empty,
+                    LevelRasterPath = scenario.Suitability.LevelRasterPath ?? string.Empty,
+                    ScaleCode = scenario.Suitability.ScaleCode ?? "1-5",
+                    LevelThresholds = scenario.Suitability.LevelThresholds ?? new List<double>(),
+                    ScoreMin = scenario.Suitability.ScoreMin,
+                    ScoreMax = scenario.Suitability.ScoreMax,
+                    ReweightedCellCount = scenario.Suitability.ReweightedCellCount,
+                    ComputedAt = scenario.Suitability.ComputedAt.HasValue ? scenario.Suitability.ComputedAt.Value.ToString("o", CultureInfo.InvariantCulture) : null,
+                    LevelStats = (scenario.Suitability.LevelStats ?? new List<LevelStatistic>())
+                        .Select(st => new LevelStatXmlDto
+                        {
+                            LevelCode = st.LevelCode,
+                            LevelName = st.LevelName ?? string.Empty,
+                            ColorHex = st.ColorHex ?? string.Empty,
+                            CellCount = st.CellCount,
+                            AreaHectares = st.AreaHectares,
+                            Percent = st.Percent
+                        })
+                        .ToList()
                 };
             }
 
@@ -1170,6 +1341,42 @@ namespace FloodProject.Services
                     PairwiseMatrix = dto.Ahp.MatrixRows == null
                         ? null
                         : dto.Ahp.MatrixRows.Select(r => (r.Values ?? new List<double>()).ToArray()).ToArray()
+                };
+            }
+
+            if (dto.Suitability != null)
+            {
+                DateTime compDate;
+                DateTime? parsedComp = null;
+                if (!string.IsNullOrEmpty(dto.Suitability.ComputedAt) &&
+                    DateTime.TryParse(dto.Suitability.ComputedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out compDate))
+                {
+                    parsedComp = compDate;
+                }
+
+                scenario.Suitability = new SuitabilityResult
+                {
+                    ScoreRasterName = dto.Suitability.ScoreRasterName ?? string.Empty,
+                    ScoreRasterPath = dto.Suitability.ScoreRasterPath ?? string.Empty,
+                    LevelRasterName = dto.Suitability.LevelRasterName ?? string.Empty,
+                    LevelRasterPath = dto.Suitability.LevelRasterPath ?? string.Empty,
+                    ScaleCode = dto.Suitability.ScaleCode ?? "1-5",
+                    LevelThresholds = dto.Suitability.LevelThresholds ?? new List<double>(),
+                    ScoreMin = dto.Suitability.ScoreMin,
+                    ScoreMax = dto.Suitability.ScoreMax,
+                    ReweightedCellCount = dto.Suitability.ReweightedCellCount,
+                    ComputedAt = parsedComp,
+                    LevelStats = (dto.Suitability.LevelStats ?? new List<LevelStatXmlDto>())
+                        .Select(st => new LevelStatistic
+                        {
+                            LevelCode = st.LevelCode,
+                            LevelName = st.LevelName ?? string.Empty,
+                            ColorHex = st.ColorHex ?? string.Empty,
+                            CellCount = st.CellCount,
+                            AreaHectares = st.AreaHectares,
+                            Percent = st.Percent
+                        })
+                        .ToList()
                 };
             }
 

@@ -159,6 +159,7 @@
     <Compile Include="Services\ConstraintService.cs" />
     <Compile Include="Services\CriteriaValidationService.cs" />
     <Compile Include="Services\GeoprocessorHelper.cs" />
+    <Compile Include="Services\OverlayService.cs" />
     <Compile Include="Services\ScenarioService.cs" />
     <Compile Include="Services\StandardizationService.cs" />
     <Compile Include="Services\SuitabilityMapService.cs" />
@@ -621,10 +622,6 @@
     </Compile>
     <Compile Include="Forms\UcOverlay.Designer.cs">
       <DependentUpon>UcOverlay.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\UcOverlay.Demo.cs">
-      <DependentUpon>UcOverlay.cs</DependentUpon>
-      <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Forms\FrmSuitabilityMap.cs">
       <SubType>Form</SubType>

@@ -232,6 +232,34 @@ namespace FloodProject.Models
         }
     }
 
+    /// <summary>Thống kê diện tích và tỷ lệ % của một mức thích nghi (SRS: ThongKeMuc, RQ-08).</summary>
+    public sealed class LevelStatistic
+    {
+        public int LevelCode { get; set; }
+        public string LevelName { get; set; } = string.Empty;
+        public string ColorHex { get; set; } = string.Empty;
+        public long CellCount { get; set; }
+        public double AreaHectares { get; set; }
+        public double Percent { get; set; }
+    }
+
+    /// <summary>Kết quả chồng xếp và lập bản đồ thích nghi (SRS: KetQuaThichNghi, UC13.4 / RQ-08).</summary>
+    public sealed class SuitabilityResult
+    {
+        public string ScoreRasterName { get; set; } = string.Empty;
+        public string ScoreRasterPath { get; set; } = string.Empty;
+        public string LevelRasterName { get; set; } = string.Empty;
+        public string LevelRasterPath { get; set; } = string.Empty;
+        public string ScaleCode { get; set; } = "1-5";
+        /// <summary>Ba ngưỡng phân S thành 4 mức: [t1, t2, t3] (tăng dần).</summary>
+        public List<double> LevelThresholds { get; set; } = new List<double>();
+        public double ScoreMin { get; set; }
+        public double ScoreMax { get; set; }
+        public List<LevelStatistic> LevelStats { get; set; } = new List<LevelStatistic>();
+        public long ReweightedCellCount { get; set; }
+        public DateTime? ComputedAt { get; set; }
+    }
+
     /// <summary>Kịch bản phân tích trung tâm (SRS mục 2.8, 3.1.4).</summary>
     public sealed class Scenario
     {
@@ -250,6 +278,9 @@ namespace FloodProject.Models
 
         /// <summary>Đường dẫn đầy đủ đến lớp ràng buộc tổng hợp đã tạo ở UC13.3.</summary>
         public string CompositeConstraintRasterPath { get; set; } = string.Empty;
+
+        /// <summary>Kết quả bản đồ thích nghi đã tính ở UC13.4 (S, mức thích nghi, thống kê diện tích).</summary>
+        public SuitabilityResult Suitability { get; set; }
 
         public string DisplayTitle
         {
