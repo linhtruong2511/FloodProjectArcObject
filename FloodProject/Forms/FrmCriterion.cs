@@ -18,6 +18,17 @@ namespace FloodProject.Forms
         private readonly IList<Criterion> _existingCriteria;
         private readonly Criterion _editingCriterion;
         private readonly bool _isEditMode;
+        private DataGridViewComboBoxColumn _toComboColumn;
+
+        private static readonly string[] DefaultUpperBoundPresets =
+        {
+            "∞",
+            "100",
+            "500",
+            "1000",
+            "2000",
+            "5000"
+        };
 
         public Criterion ResultCriterion { get; private set; }
 
@@ -54,6 +65,68 @@ namespace FloodProject.Forms
             this.cboStandardization.SelectedIndexChanged += (s, e) => UpdateModeState();
 
             this.dgvThreshold.MultiSelect = false;
+            this.dgvThreshold.EditMode = DataGridViewEditMode.EditOnEnter;
+            ReplaceUpperBoundColumnWithComboBox();
+        }
+
+        private void ReplaceUpperBoundColumnWithComboBox()
+        {
+            _toComboColumn = new DataGridViewComboBoxColumn
+            {
+                Name = "dgvThreshold_To",
+                HeaderText = this.dgvThreshold_To.HeaderText,
+                FillWeight = this.dgvThreshold_To.FillWeight,
+                DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton,
+                FlatStyle = FlatStyle.Flat
+            };
+            _toComboColumn.Items.AddRange(DefaultUpperBoundPresets);
+
+            this.dgvThreshold.Columns.RemoveAt(1);
+            this.dgvThreshold.Columns.Insert(1, _toComboColumn);
+
+            this.dgvThreshold.EditingControlShowing += DgvThreshold_EditingControlShowing;
+            this.dgvThreshold.CellValidating += DgvThreshold_CellValidating;
+            this.dgvThreshold.DataError += (s, e) => { e.ThrowException = false; };
+        }
+
+        private void EnsureUpperBoundOption(string value)
+        {
+            if (_toComboColumn == null || string.IsNullOrEmpty(value)) return;
+            if (!_toComboColumn.Items.Contains(value))
+            {
+                _toComboColumn.Items.Add(value);
+            }
+        }
+
+        private void DgvThreshold_EditingControlShowing(object sender, DataGridViewEditingControlShowingEventArgs e)
+        {
+            if (this.dgvThreshold.CurrentCell == null || this.dgvThreshold.CurrentCell.ColumnIndex != 1)
+            {
+                return;
+            }
+
+            var combo = e.Control as ComboBox;
+            if (combo != null)
+            {
+                // Cho phép vừa chọn giá trị gợi ý (như ∞), vừa tự gõ số tùy ý
+                combo.DropDownStyle = ComboBoxStyle.DropDown;
+                combo.AutoCompleteMode = AutoCompleteMode.None;
+            }
+        }
+
+        private void DgvThreshold_CellValidating(object sender, DataGridViewCellValidatingEventArgs e)
+        {
+            if (e.ColumnIndex != 1 || _toComboColumn == null) return;
+
+            string entered = Convert.ToString(e.FormattedValue ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(entered))
+            {
+                this.dgvThreshold.Rows[e.RowIndex].Cells[1].Value = null;
+                return;
+            }
+
+            EnsureUpperBoundOption(entered);
+            this.dgvThreshold.Rows[e.RowIndex].Cells[1].Value = entered;
         }
 
         private void LoadMapLayers()
@@ -140,9 +213,11 @@ namespace FloodProject.Forms
                 {
                     foreach (ThresholdRange range in _editingCriterion.Thresholds)
                     {
+                        string toText = range.FormatTo();
+                        EnsureUpperBoundOption(toText);
                         this.dgvThreshold.Rows.Add(
                             range.FormatFrom(),
-                            range.FormatTo(),
+                            toText,
                             range.Score.ToString());
                     }
                 }
@@ -214,7 +289,7 @@ namespace FloodProject.Forms
             }
 
             string defaultScore = this.rdoConstraint.Checked ? "1" : "3";
-            int newIndex = this.dgvThreshold.Rows.Add(suggestedFrom, string.Empty, defaultScore);
+            int newIndex = this.dgvThreshold.Rows.Add(suggestedFrom, null, defaultScore);
             this.dgvThreshold.ClearSelection();
             this.dgvThreshold.Rows[newIndex].Selected = true;
             this.dgvThreshold.CurrentCell = this.dgvThreshold.Rows[newIndex].Cells[1];
@@ -337,9 +412,18 @@ namespace FloodProject.Forms
                         validation.ErrorRowIndex.Value < this.dgvThreshold.Rows.Count)
                     {
                         int idx = validation.ErrorRowIndex.Value;
+                        int focusCol = 0;
+                        if (validation.ErrorMessage != null && validation.ErrorMessage.Contains("'Đến'"))
+                        {
+                            focusCol = 1;
+                        }
+                        else if (validation.ErrorMessage != null && validation.ErrorMessage.Contains("điểm"))
+                        {
+                            focusCol = 2;
+                        }
                         this.dgvThreshold.ClearSelection();
                         this.dgvThreshold.Rows[idx].Selected = true;
-                        this.dgvThreshold.CurrentCell = this.dgvThreshold.Rows[idx].Cells[0];
+                        this.dgvThreshold.CurrentCell = this.dgvThreshold.Rows[idx].Cells[focusCol];
                         this.dgvThreshold.FirstDisplayedScrollingRowIndex = idx;
                     }
                     break;

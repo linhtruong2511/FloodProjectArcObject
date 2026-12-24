@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using ESRI.ArcGIS.Carto;
-using FloodProject.Models;
+using FloodProject.Services;
 
-namespace FloodProject.Services
+namespace FloodProject.Models
 {
     /// <summary>Thông tin một lớp vector hoặc raster đang có trên bản đồ để chọn làm lớp nguồn tiêu chí.</summary>
     public sealed class MapLayerOption

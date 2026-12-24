@@ -125,6 +125,14 @@ namespace FloodProject.Services
             foreach (ThresholdRowInput row in rows)
             {
                 int displayRow = row.RowIndex + 1;
+                if (string.IsNullOrWhiteSpace(row.FromText))
+                {
+                    return CriteriaValidationResult.Fail(
+                        string.Format("Dòng {0}: thiếu giá trị 'Từ'.", displayRow),
+                        "Threshold",
+                        row.RowIndex);
+                }
+
                 double fromValue;
                 if (!TryParseFiniteDouble(row.FromText, out fromValue))
                 {
@@ -134,11 +142,19 @@ namespace FloodProject.Services
                         row.RowIndex);
                 }
 
+                if (string.IsNullOrWhiteSpace(row.ToText))
+                {
+                    return CriteriaValidationResult.Fail(
+                        string.Format("Dòng {0}: thiếu giá trị 'Đến' (nhập số hoặc chọn ∞ nếu không giới hạn).", displayRow),
+                        "Threshold",
+                        row.RowIndex);
+                }
+
                 double? toValue;
                 if (!TryParseUpperBound(row.ToText, out toValue))
                 {
                     return CriteriaValidationResult.Fail(
-                        string.Format("Dòng {0}: giá trị 'Đến' không hợp lệ (nhập số hoặc ∞).", displayRow),
+                        string.Format("Dòng {0}: giá trị 'Đến' không hợp lệ (nhập số hoặc chọn ∞).", displayRow),
                         "Threshold",
                         row.RowIndex);
                 }
@@ -151,8 +167,16 @@ namespace FloodProject.Services
                         row.RowIndex);
                 }
 
-                int score;
                 string scoreText = (row.ScoreText ?? string.Empty).Trim();
+                if (string.IsNullOrEmpty(scoreText))
+                {
+                    return CriteriaValidationResult.Fail(
+                        string.Format("Dòng {0}: thiếu giá trị điểm.", displayRow),
+                        "Threshold",
+                        row.RowIndex);
+                }
+
+                int score;
                 if (!int.TryParse(scoreText, NumberStyles.Integer, CultureInfo.InvariantCulture, out score) ||
                     score < minScore || score > maxScore)
                 {
