@@ -160,6 +160,7 @@
     <Compile Include="Services\CriteriaValidationService.cs" />
     <Compile Include="Services\GeoprocessorHelper.cs" />
     <Compile Include="Services\OverlayService.cs" />
+    <Compile Include="Services\OptionSelectionService.cs" />
     <Compile Include="Services\ScenarioService.cs" />
     <Compile Include="Services\StandardizationService.cs" />
     <Compile Include="Services\SuitabilityMapService.cs" />
@@ -634,10 +635,6 @@
     </Compile>
     <Compile Include="Forms\FrmOptionSelection.Designer.cs">
       <DependentUpon>FrmOptionSelection.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmOptionSelection.Demo.cs">
-      <DependentUpon>FrmOptionSelection.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmCompareScenarios.cs">
       <SubType>Form</SubType>

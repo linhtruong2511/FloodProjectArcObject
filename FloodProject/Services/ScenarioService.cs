@@ -85,6 +85,91 @@ namespace FloodProject.Services
 
         [XmlElement("ketQuaThichNghi")]
         public SuitabilityXmlDto Suitability { get; set; }
+
+        [XmlElement("ketQuaPhuongAn")]
+        public OptionSelectionXmlDto OptionSelection { get; set; }
+    }
+
+    public sealed class OptionSelectionXmlDto
+    {
+        [XmlElement("tenLop")]
+        public string FeatureClassName { get; set; }
+
+        [XmlElement("duongDanLop")]
+        public string FeatureClassPath { get; set; }
+
+        [XmlElement("dungMucRatPhuHop")]
+        public bool UseVerySuitableLevel { get; set; }
+
+        [XmlElement("nguongS")]
+        public double ScoreThreshold { get; set; }
+
+        [XmlElement("dienTichToiThieu_m2")]
+        public double MinAreaSquareMeters { get; set; }
+
+        [XmlElement("soPhuongAnYeuCau")]
+        public int RequestedCount { get; set; }
+
+        [XmlElement("banKinhPhucVu_m")]
+        public double ServiceRadiusMeters { get; set; }
+
+        [XmlElement("tongSoVungDat")]
+        public int TotalQualifiedCount { get; set; }
+
+        [XmlElement("thoiGianTinh")]
+        public string ComputedAt { get; set; }
+
+        [XmlArray("dsPhuongAn")]
+        [XmlArrayItem("PhuongAn")]
+        public List<CandidateOptionXmlDto> Options { get; set; } = new List<CandidateOptionXmlDto>();
+    }
+
+    public sealed class CandidateOptionXmlDto
+    {
+        [XmlElement("maPhuongAn")]
+        public string OptionCode { get; set; }
+
+        [XmlElement("maNgan")]
+        public string ShortCode { get; set; }
+
+        [XmlElement("maKichBan")]
+        public string ScenarioCode { get; set; }
+
+        [XmlElement("xepHang")]
+        public int Rank { get; set; }
+
+        [XmlElement("dienTich_m2")]
+        public double AreaSquareMeters { get; set; }
+
+        [XmlElement("dienTich_ha")]
+        public double AreaHectares { get; set; }
+
+        [XmlElement("diemThichNghiTB")]
+        public double MeanScore { get; set; }
+
+        [XmlElement("kcDuongGan_m")]
+        public double DistanceToRoadMeters { get; set; }
+
+        [XmlElement("doDocTB")]
+        public double MeanSlopeDegrees { get; set; }
+
+        [XmlElement("soNhaPV")]
+        public long HouseholdsServed { get; set; }
+
+        [XmlElement("danSoPV")]
+        public double PopulationServed { get; set; }
+
+        [XmlElement("soNhaNgapPV")]
+        public long FloodedHouseholdsServed { get; set; }
+
+        [XmlElement("tamX")]
+        public double CentroidX { get; set; }
+
+        [XmlElement("tamY")]
+        public double CentroidY { get; set; }
+
+        [XmlElement("duocChon")]
+        public bool IsSelected { get; set; }
     }
 
     public sealed class SuitabilityXmlDto
@@ -864,6 +949,47 @@ namespace FloodProject.Services
                 };
             }
 
+            object optionSelectionObject = null;
+            if (scenario.OptionSelection != null)
+            {
+                var optList = new List<object>();
+                foreach (CandidateOption opt in scenario.OptionSelection.Options ?? new List<CandidateOption>())
+                {
+                    optList.Add(new Dictionary<string, object>
+                    {
+                        { "maPhuongAn", opt.OptionCode ?? string.Empty },
+                        { "maNgan", opt.ShortCode ?? string.Empty },
+                        { "maKichBan", opt.ScenarioCode ?? string.Empty },
+                        { "xepHang", opt.Rank },
+                        { "dienTich_m2", opt.AreaSquareMeters },
+                        { "dienTich_ha", opt.AreaHectares },
+                        { "diemThichNghiTB", opt.MeanScore },
+                        { "kcDuongGan_m", opt.DistanceToRoadMeters },
+                        { "doDocTB", opt.MeanSlopeDegrees },
+                        { "soNhaPV", opt.HouseholdsServed },
+                        { "danSoPV", opt.PopulationServed },
+                        { "soNhaNgapPV", opt.FloodedHouseholdsServed },
+                        { "tamX", opt.CentroidX },
+                        { "tamY", opt.CentroidY },
+                        { "duocChon", opt.IsSelected }
+                    });
+                }
+
+                optionSelectionObject = new Dictionary<string, object>
+                {
+                    { "tenLop", scenario.OptionSelection.FeatureClassName ?? "VungUngVien" },
+                    { "duongDanLop", scenario.OptionSelection.FeatureClassPath ?? string.Empty },
+                    { "dungMucRatPhuHop", scenario.OptionSelection.UseVerySuitableLevel },
+                    { "nguongS", scenario.OptionSelection.ScoreThreshold },
+                    { "dienTichToiThieu_m2", scenario.OptionSelection.MinAreaSquareMeters },
+                    { "soPhuongAnYeuCau", scenario.OptionSelection.RequestedCount },
+                    { "banKinhPhucVu_m", scenario.OptionSelection.ServiceRadiusMeters },
+                    { "tongSoVungDat", scenario.OptionSelection.TotalQualifiedCount },
+                    { "thoiGianTinh", scenario.OptionSelection.ComputedAt.HasValue ? scenario.OptionSelection.ComputedAt.Value.ToString("o", CultureInfo.InvariantCulture) : null },
+                    { "dsPhuongAn", optList }
+                };
+            }
+
             return new Dictionary<string, object>
             {
                 { "maKichBan", scenario.Code ?? string.Empty },
@@ -895,7 +1021,8 @@ namespace FloodProject.Services
                 },
                 { "tieuChi", criteriaList },
                 { "ahp", ahpObject },
-                { "ketQuaThichNghi", suitabilityObject }
+                { "ketQuaThichNghi", suitabilityObject },
+                { "ketQuaPhuongAn", optionSelectionObject }
             };
         }
 
@@ -1117,6 +1244,61 @@ namespace FloodProject.Services
                 scenario.Suitability = suit;
             }
 
+            Dictionary<string, object> optSelDict = ReadDict(root, "ketQuaPhuongAn");
+            if (optSelDict != null)
+            {
+                var optSel = new OptionSelectionResult
+                {
+                    FeatureClassName = ReadString(optSelDict, "tenLop", "VungUngVien"),
+                    FeatureClassPath = ReadString(optSelDict, "duongDanLop"),
+                    UseVerySuitableLevel = ReadBool(optSelDict, "dungMucRatPhuHop", true),
+                    ScoreThreshold = ReadDouble(optSelDict, "nguongS", 4.0),
+                    MinAreaSquareMeters = ReadDouble(optSelDict, "dienTichToiThieu_m2", 5000.0),
+                    RequestedCount = ReadInt(optSelDict, "soPhuongAnYeuCau", 5),
+                    ServiceRadiusMeters = ReadDouble(optSelDict, "banKinhPhucVu_m", 2000.0),
+                    TotalQualifiedCount = ReadInt(optSelDict, "tongSoVungDat", 0),
+                    Options = new List<CandidateOption>()
+                };
+
+                string optCompText = ReadString(optSelDict, "thoiGianTinh");
+                DateTime optCompDate;
+                if (!string.IsNullOrEmpty(optCompText) &&
+                    DateTime.TryParse(optCompText, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out optCompDate))
+                {
+                    optSel.ComputedAt = optCompDate;
+                }
+
+                object rawOpts;
+                if (optSelDict.TryGetValue("dsPhuongAn", out rawOpts) && rawOpts is IList)
+                {
+                    foreach (object item in (IList)rawOpts)
+                    {
+                        var od = item as Dictionary<string, object>;
+                        if (od == null) continue;
+                        optSel.Options.Add(new CandidateOption
+                        {
+                            OptionCode = ReadString(od, "maPhuongAn"),
+                            ShortCode = ReadString(od, "maNgan"),
+                            ScenarioCode = ReadString(od, "maKichBan"),
+                            Rank = ReadInt(od, "xepHang", 0),
+                            AreaSquareMeters = ReadDouble(od, "dienTich_m2", 0.0),
+                            AreaHectares = ReadDouble(od, "dienTich_ha", 0.0),
+                            MeanScore = ReadDouble(od, "diemThichNghiTB", 0.0),
+                            DistanceToRoadMeters = ReadDouble(od, "kcDuongGan_m", 0.0),
+                            MeanSlopeDegrees = ReadDouble(od, "doDocTB", 0.0),
+                            HouseholdsServed = (long)ReadDouble(od, "soNhaPV", 0.0),
+                            PopulationServed = ReadDouble(od, "danSoPV", 0.0),
+                            FloodedHouseholdsServed = (long)ReadDouble(od, "soNhaNgapPV", 0.0),
+                            CentroidX = ReadDouble(od, "tamX", 0.0),
+                            CentroidY = ReadDouble(od, "tamY", 0.0),
+                            IsSelected = ReadBool(od, "duocChon", false)
+                        });
+                    }
+                }
+
+                scenario.OptionSelection = optSel;
+            }
+
             return scenario;
         }
 
@@ -1236,6 +1418,42 @@ namespace FloodProject.Services
                             CellCount = st.CellCount,
                             AreaHectares = st.AreaHectares,
                             Percent = st.Percent
+                        })
+                        .ToList()
+                };
+            }
+
+            if (scenario.OptionSelection != null)
+            {
+                dto.OptionSelection = new OptionSelectionXmlDto
+                {
+                    FeatureClassName = scenario.OptionSelection.FeatureClassName ?? "VungUngVien",
+                    FeatureClassPath = scenario.OptionSelection.FeatureClassPath ?? string.Empty,
+                    UseVerySuitableLevel = scenario.OptionSelection.UseVerySuitableLevel,
+                    ScoreThreshold = scenario.OptionSelection.ScoreThreshold,
+                    MinAreaSquareMeters = scenario.OptionSelection.MinAreaSquareMeters,
+                    RequestedCount = scenario.OptionSelection.RequestedCount,
+                    ServiceRadiusMeters = scenario.OptionSelection.ServiceRadiusMeters,
+                    TotalQualifiedCount = scenario.OptionSelection.TotalQualifiedCount,
+                    ComputedAt = scenario.OptionSelection.ComputedAt.HasValue ? scenario.OptionSelection.ComputedAt.Value.ToString("o", CultureInfo.InvariantCulture) : null,
+                    Options = (scenario.OptionSelection.Options ?? new List<CandidateOption>())
+                        .Select(opt => new CandidateOptionXmlDto
+                        {
+                            OptionCode = opt.OptionCode ?? string.Empty,
+                            ShortCode = opt.ShortCode ?? string.Empty,
+                            ScenarioCode = opt.ScenarioCode ?? string.Empty,
+                            Rank = opt.Rank,
+                            AreaSquareMeters = opt.AreaSquareMeters,
+                            AreaHectares = opt.AreaHectares,
+                            MeanScore = opt.MeanScore,
+                            DistanceToRoadMeters = opt.DistanceToRoadMeters,
+                            MeanSlopeDegrees = opt.MeanSlopeDegrees,
+                            HouseholdsServed = opt.HouseholdsServed,
+                            PopulationServed = opt.PopulationServed,
+                            FloodedHouseholdsServed = opt.FloodedHouseholdsServed,
+                            CentroidX = opt.CentroidX,
+                            CentroidY = opt.CentroidY,
+                            IsSelected = opt.IsSelected
                         })
                         .ToList()
                 };
@@ -1375,6 +1593,50 @@ namespace FloodProject.Services
                             CellCount = st.CellCount,
                             AreaHectares = st.AreaHectares,
                             Percent = st.Percent
+                        })
+                        .ToList()
+                };
+            }
+
+            if (dto.OptionSelection != null)
+            {
+                DateTime optCompDate;
+                DateTime? parsedOptComp = null;
+                if (!string.IsNullOrEmpty(dto.OptionSelection.ComputedAt) &&
+                    DateTime.TryParse(dto.OptionSelection.ComputedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out optCompDate))
+                {
+                    parsedOptComp = optCompDate;
+                }
+
+                scenario.OptionSelection = new OptionSelectionResult
+                {
+                    FeatureClassName = dto.OptionSelection.FeatureClassName ?? "VungUngVien",
+                    FeatureClassPath = dto.OptionSelection.FeatureClassPath ?? string.Empty,
+                    UseVerySuitableLevel = dto.OptionSelection.UseVerySuitableLevel,
+                    ScoreThreshold = dto.OptionSelection.ScoreThreshold,
+                    MinAreaSquareMeters = dto.OptionSelection.MinAreaSquareMeters,
+                    RequestedCount = dto.OptionSelection.RequestedCount,
+                    ServiceRadiusMeters = dto.OptionSelection.ServiceRadiusMeters,
+                    TotalQualifiedCount = dto.OptionSelection.TotalQualifiedCount,
+                    ComputedAt = parsedOptComp,
+                    Options = (dto.OptionSelection.Options ?? new List<CandidateOptionXmlDto>())
+                        .Select(opt => new CandidateOption
+                        {
+                            OptionCode = opt.OptionCode ?? string.Empty,
+                            ShortCode = opt.ShortCode ?? string.Empty,
+                            ScenarioCode = opt.ScenarioCode ?? string.Empty,
+                            Rank = opt.Rank,
+                            AreaSquareMeters = opt.AreaSquareMeters,
+                            AreaHectares = opt.AreaHectares,
+                            MeanScore = opt.MeanScore,
+                            DistanceToRoadMeters = opt.DistanceToRoadMeters,
+                            MeanSlopeDegrees = opt.MeanSlopeDegrees,
+                            HouseholdsServed = opt.HouseholdsServed,
+                            PopulationServed = opt.PopulationServed,
+                            FloodedHouseholdsServed = opt.FloodedHouseholdsServed,
+                            CentroidX = opt.CentroidX,
+                            CentroidY = opt.CentroidY,
+                            IsSelected = opt.IsSelected
                         })
                         .ToList()
                 };

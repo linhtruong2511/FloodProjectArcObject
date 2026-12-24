@@ -260,6 +260,41 @@ namespace FloodProject.Models
         public DateTime? ComputedAt { get; set; }
     }
 
+    /// <summary>Một phương án vùng ứng viên đã trích xuất và xếp hạng (UC14 / SRS Bảng 2.16).</summary>
+    public sealed class CandidateOption
+    {
+        public string OptionCode { get; set; } = string.Empty;
+        public string ShortCode { get; set; } = string.Empty;
+        public string ScenarioCode { get; set; } = string.Empty;
+        public int Rank { get; set; }
+        public double AreaSquareMeters { get; set; }
+        public double AreaHectares { get; set; }
+        public double MeanScore { get; set; }
+        public double DistanceToRoadMeters { get; set; }
+        public double MeanSlopeDegrees { get; set; }
+        public long HouseholdsServed { get; set; }
+        public double PopulationServed { get; set; }
+        public long FloodedHouseholdsServed { get; set; }
+        public double CentroidX { get; set; }
+        public double CentroidY { get; set; }
+        public bool IsSelected { get; set; }
+    }
+
+    /// <summary>Kết quả lựa chọn và xếp hạng phương án của một kịch bản (UC14 / RQ-09, RQ-10).</summary>
+    public sealed class OptionSelectionResult
+    {
+        public string FeatureClassName { get; set; } = "VungUngVien";
+        public string FeatureClassPath { get; set; } = string.Empty;
+        public bool UseVerySuitableLevel { get; set; } = true;
+        public double ScoreThreshold { get; set; } = 4.0;
+        public double MinAreaSquareMeters { get; set; } = 5000.0;
+        public int RequestedCount { get; set; } = 5;
+        public double ServiceRadiusMeters { get; set; } = 2000.0;
+        public int TotalQualifiedCount { get; set; }
+        public List<CandidateOption> Options { get; set; } = new List<CandidateOption>();
+        public DateTime? ComputedAt { get; set; }
+    }
+
     /// <summary>Kịch bản phân tích trung tâm (SRS mục 2.8, 3.1.4).</summary>
     public sealed class Scenario
     {
@@ -281,6 +316,9 @@ namespace FloodProject.Models
 
         /// <summary>Kết quả bản đồ thích nghi đã tính ở UC13.4 (S, mức thích nghi, thống kê diện tích).</summary>
         public SuitabilityResult Suitability { get; set; }
+
+        /// <summary>Kết quả lựa chọn và xếp hạng phương án đã tính ở UC14 (VungUngVien, bảng xếp hạng).</summary>
+        public OptionSelectionResult OptionSelection { get; set; }
 
         public string DisplayTitle
         {
