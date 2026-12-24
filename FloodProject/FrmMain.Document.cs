@@ -123,6 +123,7 @@ namespace FloodProject
             {
                 // Gắn sự kiện mở bản đồ
                 CloseAllAttributeTables();
+                CloseAllQueryResults();
                 DetachMapEvents();
 
                 IMap newMap = MapDocumentService.CreateNewMap();
@@ -153,6 +154,7 @@ namespace FloodProject
                 UpdateWindowTitle();
                 UpdateDocumentStatus("Đã tạo bản đồ mới");
                 UpdateScaleDisplay(force: true);
+                RefreshQueryFormsLayerList();
             }
             catch (Exception ex)
             {
@@ -209,6 +211,7 @@ namespace FloodProject
                 }
 
                 CloseAllAttributeTables();
+                CloseAllQueryResults();
                 DetachMapEvents();
 
                 this.axMapControl1.Map = result.Map;
@@ -250,6 +253,7 @@ namespace FloodProject
                     : "Đã mở: " + fileName;
                 UpdateDocumentStatus(statusText);
                 UpdateScaleDisplay(force: true);
+                RefreshQueryFormsLayerList();
 
                 if (result.BrokenLayers.Count > 0)
                 {

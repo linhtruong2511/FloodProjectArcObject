@@ -95,6 +95,7 @@ namespace FloodProject
                             : "Đã thêm " + addResult.AddedLayers.Count + " lớp dữ liệu";
                         UpdateDocumentStatus(statusMsg);
                         UpdateScaleDisplay(force: true);
+                        RefreshQueryFormsLayerList();
                     }
                 }
                 catch (Exception ex)

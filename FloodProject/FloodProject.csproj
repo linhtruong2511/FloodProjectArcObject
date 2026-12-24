@@ -115,6 +115,10 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmMain.Query.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Services\AttributeEditService.cs" />
     <Compile Include="Services\AttributeTableService.cs" />
     <Compile Include="Services\FieldManagementService.cs" />
@@ -125,7 +129,9 @@
     <Compile Include="Services\MapNavigationService.cs" />
     <Compile Include="Services\MapSelectionService.cs" />
     <Compile Include="Services\MapStatusService.cs" />
+    <Compile Include="Services\QueryService.cs" />
     <Compile Include="Services\RasterSymbologyService.cs" />
+    <Compile Include="Services\StatisticsService.cs" />
     <Compile Include="Services\TocLayerService.cs" />
     <Compile Include="Services\VectorSymbologyService.cs" />
     <Compile Include="Utils\ArcComHelper.cs" />
@@ -133,6 +139,9 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Forms\FrmAttributeTable.resx">
       <DependentUpon>FrmAttributeTable.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\FrmGeometryOperations.resx">
+      <DependentUpon>FrmGeometryOperations.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="FrmMain.resx">
       <DependentUpon>FrmMain.cs</DependentUpon>
@@ -401,19 +410,11 @@
     <Compile Include="Forms\FrmAttributeQuery.Designer.cs">
       <DependentUpon>FrmAttributeQuery.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmAttributeQuery.Demo.cs">
-      <DependentUpon>FrmAttributeQuery.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmSpatialQuery.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmSpatialQuery.Designer.cs">
       <DependentUpon>FrmSpatialQuery.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmSpatialQuery.Demo.cs">
-      <DependentUpon>FrmSpatialQuery.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmStatistics.cs">
       <SubType>Form</SubType>
@@ -421,19 +422,11 @@
     <Compile Include="Forms\FrmStatistics.Designer.cs">
       <DependentUpon>FrmStatistics.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmStatistics.Demo.cs">
-      <DependentUpon>FrmStatistics.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmQueryResult.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmQueryResult.Designer.cs">
       <DependentUpon>FrmQueryResult.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmQueryResult.Demo.cs">
-      <DependentUpon>FrmQueryResult.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmExportTable.cs">
       <SubType>Form</SubType>

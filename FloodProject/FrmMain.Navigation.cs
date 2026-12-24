@@ -25,7 +25,11 @@ namespace FloodProject
 
             _selectionService = new MapSelectionService(this.axMapControl1);
             _selectionService.ActiveModeChanged += (s, e) => UpdateSelectionModeUI();
-            _selectionService.SelectionChanged += (s, e) => NotifyAttributeTablesSelectionChanged();
+            _selectionService.SelectionChanged += (s, e) =>
+            {
+                NotifyAttributeTablesSelectionChanged();
+                NotifyQueryFormsSelectionChanged();
+            };
 
             this.tbZoomIn.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomIn);
             this.mnuZoomIn.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomIn);

@@ -172,6 +172,7 @@ namespace FloodProject
                 if (!changed) return;
 
                 RefreshAttributeTableTitleForLayer(layer);
+                RefreshQueryFormsLayerList();
                 RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                 MarkDirty();
                 this.slMessage.Text = "Đã đổi tên lớp thành: " + dlg.NewLayerName;
@@ -212,6 +213,8 @@ namespace FloodProject
             }
 
             CloseAttributeTableForLayer(layer);
+            CloseQueryResultsForLayer(layer);
+            RefreshQueryFormsLayerList();
 
             if (ReferenceEquals(_contextTocLayer, layer))
             {
@@ -616,6 +619,7 @@ namespace FloodProject
                     if (TocLayerService.RenameLayer(layer, trimmed, out changed, out errorMessage) && changed)
                     {
                         RefreshAttributeTableTitleForLayer(layer);
+                        RefreshQueryFormsLayerList();
                         RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                         MarkDirty();
                         this.slMessage.Text = "Đã đổi tên lớp thành: " + trimmed;
@@ -632,6 +636,7 @@ namespace FloodProject
             this.BeginInvoke((Action)(() =>
             {
                 RefreshAttributeTableTitleForLayer(layer);
+                RefreshQueryFormsLayerList();
                 RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                 MarkDirty();
                 this.slMessage.Text = "Đã đổi tên lớp thành: " + trimmed;
