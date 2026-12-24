@@ -10,10 +10,11 @@ using FloodProject.Utils;
 namespace FloodProject
 {
     /// <summary>
-    /// Quản lý lớp trên TOC (UC03.2 / NT-08) và xem thông tin lớp (UC03.3 / NT-12):
+    /// Quản lý lớp trên TOC (UC03.2 / NT-08), xem thông tin lớp (UC03.3 / NT-12)
+    /// và thiết lập ký hiệu lớp vector (UC04.1 / NT-09):
     /// bật/tắt hiển thị, đổi tên, gỡ lớp khỏi bản đồ, thiết lập tỷ lệ hiển thị,
-    /// kéo thả đổi thứ tự lớp, sửa nhãn trực tiếp trên TOC, menu ngữ cảnh chuột phải
-    /// và hiển thị thuộc tính chi tiết lớp vector / raster.
+    /// kéo thả đổi thứ tự lớp, sửa nhãn trực tiếp trên TOC, menu ngữ cảnh chuột phải,
+    /// hiển thị thuộc tính chi tiết lớp vector / raster và cấu hình renderer lớp vector.
     /// </summary>
     public partial class FrmMain
     {
@@ -32,6 +33,7 @@ namespace FloodProject
             this.mnuTocRename.Click += (s, e) => HandleRenameContextLayer();
             this.mnuTocRemove.Click += (s, e) => HandleRemoveContextLayer();
             this.mnuTocScale.Click += (s, e) => HandleSetContextLayerScale();
+            this.mnuTocSymbologyV.Click += (s, e) => HandleVectorSymbology();
             this.mnuTocPropsV.Click += (s, e) => HandleShowContextLayerInfo();
             this.mnuTocPropsR.Click += (s, e) => HandleShowContextLayerInfo();
 
@@ -93,6 +95,7 @@ namespace FloodProject
             this.mnuTocZoomTo.Enabled = isGroup || isValid;
 
             this.mnuTocSymbologyV.Visible = isFeature;
+            this.mnuTocSymbologyV.Enabled = isFeature && isValid;
             this.mnuTocLabels.Visible = isFeature;
             this.mnuTocAttrTable.Visible = isFeature;
             this.mnuTocSymbologyR.Visible = isRaster;
@@ -267,6 +270,36 @@ namespace FloodProject
                         maxText);
                 }
             }
+        }
+
+        private void HandleVectorSymbology()
+        {
+            ILayer layer = ResolveContextOrSelectedLayer();
+            if (layer == null)
+            {
+                MessageHelper.Info(this, MapNavigationService.SelectLayerPrompt);
+                return;
+            }
+
+            var featureLayer = layer as IFeatureLayer;
+            if (!VectorSymbologyService.IsValidGeoFeatureLayer(featureLayer))
+            {
+                MessageHelper.Warn(this, VectorSymbologyService.InvalidLayerError, "Ký hiệu lớp vector");
+                return;
+            }
+
+            using (var dlg = new FrmVectorSymbology(featureLayer))
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+            }
+
+            string layerName = TocLayerService.GetLayerDisplayName(layer);
+            RefreshAfterTocLayerChange(redrawMap: true, updateStatusDetails: false);
+            MarkDirty();
+            this.slMessage.Text = "Đã cập nhật ký hiệu lớp: " + layerName;
         }
 
         private void HandleShowContextLayerInfo()

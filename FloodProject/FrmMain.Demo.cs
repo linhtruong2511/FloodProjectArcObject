@@ -21,7 +21,6 @@ namespace FloodProject
             this.mnuExit.Click += (s, e) => Close();
             this.mnuOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
             this.tbOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
-            this.mnuTocSymbologyV.Click += (s, e) => FormHub.ShowDialogOf<FrmVectorSymbology>(this);
             this.mnuTocSymbologyR.Click += (s, e) => FormHub.ShowDialogOf<FrmRasterSymbology>(this);
             this.mnuTocLabels.Click += (s, e) => FormHub.ShowDialogOf<FrmLayerLabels>(this);
             this.mnuTocAttrTable.Click += (s, e) => FormHub.ShowWindow<FrmAttributeTable>(this);
