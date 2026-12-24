@@ -122,6 +122,7 @@ namespace FloodProject
             try
             {
                 // Gắn sự kiện mở bản đồ
+                CloseAllAttributeTables();
                 DetachMapEvents();
 
                 IMap newMap = MapDocumentService.CreateNewMap();
@@ -207,6 +208,7 @@ namespace FloodProject
                     return;
                 }
 
+                CloseAllAttributeTables();
                 DetachMapEvents();
 
                 this.axMapControl1.Map = result.Map;

@@ -21,7 +21,6 @@ namespace FloodProject
             this.mnuExit.Click += (s, e) => Close();
             this.mnuOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
             this.tbOverview.Click += (s, e) => FormHub.ShowTool<FrmOverviewMap>(this);
-            this.mnuTocAttrTable.Click += (s, e) => FormHub.ShowWindow<FrmAttributeTable>(this);
             this.mnuQueryAttr.Click += (s, e) => FormHub.ShowTool<FrmAttributeQuery>(this);
             this.mnuQuerySpatial.Click += (s, e) => FormHub.ShowForm(FrmSpatialQuery.Create(false), this);
             this.mnuQueryCombined.Click += (s, e) => FormHub.ShowForm(FrmSpatialQuery.Create(true), this);

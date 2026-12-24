@@ -115,11 +115,13 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Services\AttributeTableService.cs" />
     <Compile Include="Services\LayerDataService.cs" />
     <Compile Include="Services\LayerInfoService.cs" />
     <Compile Include="Services\LayerLabelService.cs" />
     <Compile Include="Services\MapDocumentService.cs" />
     <Compile Include="Services\MapNavigationService.cs" />
+    <Compile Include="Services\MapSelectionService.cs" />
     <Compile Include="Services\MapStatusService.cs" />
     <Compile Include="Services\RasterSymbologyService.cs" />
     <Compile Include="Services\TocLayerService.cs" />
@@ -127,6 +129,9 @@
     <Compile Include="Utils\ArcComHelper.cs" />
     <Compile Include="Utils\MessageHelper.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <EmbeddedResource Include="Forms\FrmAttributeTable.resx">
+      <DependentUpon>FrmAttributeTable.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="FrmMain.resx">
       <DependentUpon>FrmMain.cs</DependentUpon>
     </EmbeddedResource>
@@ -369,10 +374,6 @@
     </Compile>
     <Compile Include="Forms\FrmAttributeTable.Designer.cs">
       <DependentUpon>FrmAttributeTable.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmAttributeTable.Demo.cs">
-      <DependentUpon>FrmAttributeTable.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmAddField.cs">
       <SubType>Form</SubType>

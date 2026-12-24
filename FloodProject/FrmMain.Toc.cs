@@ -20,6 +20,8 @@ namespace FloodProject
     public partial class FrmMain
     {
         private ILayer _contextTocLayer;
+        private readonly System.Collections.Generic.List<FrmAttributeTable> _openAttributeTables =
+            new System.Collections.Generic.List<FrmAttributeTable>();
 
         private void InitializeToc()
         {
@@ -36,6 +38,7 @@ namespace FloodProject
             this.mnuTocScale.Click += (s, e) => HandleSetContextLayerScale();
             this.mnuTocSymbologyV.Click += (s, e) => HandleVectorSymbology();
             this.mnuTocLabels.Click += (s, e) => HandleLayerLabels();
+            this.mnuTocAttrTable.Click += (s, e) => HandleOpenAttributeTable();
             this.mnuTocSymbologyR.Click += (s, e) => HandleRasterSymbology();
             this.mnuTocPropsV.Click += (s, e) => HandleShowContextLayerInfo();
             this.mnuTocPropsR.Click += (s, e) => HandleShowContextLayerInfo();
@@ -48,6 +51,7 @@ namespace FloodProject
 
         private void DisposeToc()
         {
+            CloseAllAttributeTables();
             this.axTOCControl1.OnMouseDown -= axTOCControl1_OnMouseDown;
             this.axTOCControl1.OnBeginLabelEdit -= axTOCControl1_OnBeginLabelEdit;
             this.axTOCControl1.OnEndLabelEdit -= axTOCControl1_OnEndLabelEdit;
@@ -102,6 +106,7 @@ namespace FloodProject
             this.mnuTocLabels.Visible = isFeature;
             this.mnuTocLabels.Enabled = isFeature && isValid;
             this.mnuTocAttrTable.Visible = isFeature;
+            this.mnuTocAttrTable.Enabled = isFeature && isValid;
             this.mnuTocSymbologyR.Visible = isRaster;
             this.mnuTocSymbologyR.Enabled = isRaster && isValid;
             this.mnuTocPropsV.Visible = isFeature;
@@ -166,6 +171,7 @@ namespace FloodProject
 
                 if (!changed) return;
 
+                RefreshAttributeTableTitleForLayer(layer);
                 RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                 MarkDirty();
                 this.slMessage.Text = "Đã đổi tên lớp thành: " + dlg.NewLayerName;
@@ -204,6 +210,8 @@ namespace FloodProject
                 MessageHelper.Error(this, errorMessage, "Xóa lớp");
                 return;
             }
+
+            CloseAttributeTableForLayer(layer);
 
             if (ReferenceEquals(_contextTocLayer, layer))
             {
@@ -305,6 +313,118 @@ namespace FloodProject
             RefreshAfterTocLayerChange(redrawMap: true, updateStatusDetails: false);
             MarkDirty();
             this.slMessage.Text = "Đã cập nhật ký hiệu lớp: " + layerName;
+        }
+
+        private void HandleOpenAttributeTable()
+        {
+            ILayer layer = ResolveContextOrSelectedLayer();
+            if (layer == null)
+            {
+                MessageHelper.Info(this, MapNavigationService.SelectLayerPrompt);
+                return;
+            }
+
+            var featureLayer = layer as IFeatureLayer;
+            if (!AttributeTableService.IsValidLayer(featureLayer))
+            {
+                MessageHelper.Warn(this, AttributeTableService.InvalidLayerError, "Bảng thuộc tính");
+                return;
+            }
+
+            for (int i = _openAttributeTables.Count - 1; i >= 0; i--)
+            {
+                FrmAttributeTable existing = _openAttributeTables[i];
+                if (existing == null || existing.IsDisposed)
+                {
+                    _openAttributeTables.RemoveAt(i);
+                    continue;
+                }
+
+                if (ReferenceEquals(existing.FeatureLayer, featureLayer))
+                {
+                    if (existing.WindowState == FormWindowState.Minimized)
+                    {
+                        existing.WindowState = FormWindowState.Normal;
+                    }
+                    existing.BringToFront();
+                    existing.Activate();
+                    existing.SyncSelectionFromMap();
+                    return;
+                }
+            }
+
+            var tableForm = new FrmAttributeTable(featureLayer, this.axMapControl1);
+            tableForm.Owner = this;
+            tableForm.FormClosed += (s, e) => _openAttributeTables.Remove(tableForm);
+            _openAttributeTables.Add(tableForm);
+            tableForm.Show(this);
+
+            this.slMessage.Text = "Đã mở bảng thuộc tính lớp: " + TocLayerService.GetLayerDisplayName(layer);
+        }
+
+        private void NotifyAttributeTablesSelectionChanged()
+        {
+            for (int i = _openAttributeTables.Count - 1; i >= 0; i--)
+            {
+                FrmAttributeTable form = _openAttributeTables[i];
+                if (form == null || form.IsDisposed)
+                {
+                    _openAttributeTables.RemoveAt(i);
+                    continue;
+                }
+
+                form.SyncSelectionFromMap();
+            }
+        }
+
+        private void RefreshAttributeTableTitleForLayer(ILayer layer)
+        {
+            for (int i = _openAttributeTables.Count - 1; i >= 0; i--)
+            {
+                FrmAttributeTable form = _openAttributeTables[i];
+                if (form == null || form.IsDisposed)
+                {
+                    _openAttributeTables.RemoveAt(i);
+                    continue;
+                }
+
+                if (ReferenceEquals(form.FeatureLayer, layer))
+                {
+                    form.RefreshLayerTitle();
+                }
+            }
+        }
+
+        private void CloseAttributeTableForLayer(ILayer layer)
+        {
+            for (int i = _openAttributeTables.Count - 1; i >= 0; i--)
+            {
+                FrmAttributeTable form = _openAttributeTables[i];
+                if (form == null || form.IsDisposed)
+                {
+                    _openAttributeTables.RemoveAt(i);
+                    continue;
+                }
+
+                if (ReferenceEquals(form.FeatureLayer, layer))
+                {
+                    _openAttributeTables.RemoveAt(i);
+                    form.Close();
+                }
+            }
+        }
+
+        private void CloseAllAttributeTables()
+        {
+            for (int i = _openAttributeTables.Count - 1; i >= 0; i--)
+            {
+                FrmAttributeTable form = _openAttributeTables[i];
+                _openAttributeTables.RemoveAt(i);
+                if (form != null && !form.IsDisposed)
+                {
+                    form.Close();
+                }
+            }
         }
 
         private void HandleLayerLabels()
@@ -495,6 +615,7 @@ namespace FloodProject
                     string errorMessage;
                     if (TocLayerService.RenameLayer(layer, trimmed, out changed, out errorMessage) && changed)
                     {
+                        RefreshAttributeTableTitleForLayer(layer);
                         RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                         MarkDirty();
                         this.slMessage.Text = "Đã đổi tên lớp thành: " + trimmed;
@@ -510,6 +631,7 @@ namespace FloodProject
             e.canEdit = true;
             this.BeginInvoke((Action)(() =>
             {
+                RefreshAttributeTableTitleForLayer(layer);
                 RefreshAfterTocLayerChange(redrawMap: false, updateStatusDetails: false);
                 MarkDirty();
                 this.slMessage.Text = "Đã đổi tên lớp thành: " + trimmed;

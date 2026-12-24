@@ -13,6 +13,7 @@ namespace FloodProject
     public partial class FrmMain
     {
         private MapNavigationService _navigationService;
+        private MapSelectionService _selectionService;
         private bool _isSpacePanning;
         private IMessageFilter _spacePanFilter;
 
@@ -22,12 +23,25 @@ namespace FloodProject
             _navigationService.ActiveModeChanged += (s, e) => UpdateNavigationModeUI();
             _navigationService.HistoryChanged += (s, e) => UpdateNavigationHistoryUI();
 
+            _selectionService = new MapSelectionService(this.axMapControl1);
+            _selectionService.ActiveModeChanged += (s, e) => UpdateSelectionModeUI();
+            _selectionService.SelectionChanged += (s, e) => NotifyAttributeTablesSelectionChanged();
+
             this.tbZoomIn.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomIn);
             this.mnuZoomIn.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomIn);
             this.tbZoomOut.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomOut);
             this.mnuZoomOut.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.ZoomOut);
             this.tbPan.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.Pan);
             this.mnuPan.Click += (s, e) => ToggleNavigationMode(MapNavigationMode.Pan);
+
+            this.tbSelectPoint.Click += (s, e) => ToggleSelectionMode(MapSelectionMode.Point);
+            this.mnuSelectPoint.Click += (s, e) => ToggleSelectionMode(MapSelectionMode.Point);
+            this.tbSelectRect.Click += (s, e) => ToggleSelectionMode(MapSelectionMode.Rectangle);
+            this.mnuSelectRect.Click += (s, e) => ToggleSelectionMode(MapSelectionMode.Rectangle);
+            this.tbSelectPolygon.Click += (s, e) => ToggleSelectionMode(MapSelectionMode.Polygon);
+            this.mnuSelectPolygon.Click += (s, e) => ToggleSelectionMode(MapSelectionMode.Polygon);
+            this.tbClearSelection.Click += (s, e) => HandleClearMapSelection();
+            this.mnuClearSelection.Click += (s, e) => HandleClearMapSelection();
 
             this.tbFullExtent.Click += (s, e) => HandleFullExtent();
             this.mnuFullExtent.Click += (s, e) => HandleFullExtent();
@@ -60,6 +74,11 @@ namespace FloodProject
                 _spacePanFilter = null;
             }
             this.Deactivate -= FrmMain_Deactivate;
+            if (_selectionService != null)
+            {
+                _selectionService.Dispose();
+                _selectionService = null;
+            }
             if (_navigationService != null)
             {
                 _navigationService.Dispose();
@@ -83,7 +102,69 @@ namespace FloodProject
             if (_navigationService == null) return;
             if (!EnsureMapViewActiveForNavigation()) return;
 
+            if (_selectionService != null && mode != MapNavigationMode.None)
+            {
+                _selectionService.ClearMode();
+            }
+
             _navigationService.ToggleMode(mode);
+        }
+
+        private void ToggleSelectionMode(MapSelectionMode mode)
+        {
+            if (_selectionService == null) return;
+            if (!EnsureMapViewActiveForNavigation()) return;
+
+            if (_navigationService != null && mode != MapSelectionMode.None)
+            {
+                _navigationService.ClearMode();
+            }
+
+            _selectionService.ToggleMode(mode);
+        }
+
+        private void HandleClearMapSelection()
+        {
+            if (_selectionService == null) return;
+            _selectionService.ClearAllSelection();
+            this.slMessage.Text = "Đã bỏ chọn tất cả đối tượng trên bản đồ";
+        }
+
+        private void UpdateSelectionModeUI()
+        {
+            MapSelectionMode mode = _selectionService != null
+                ? _selectionService.ActiveMode
+                : MapSelectionMode.None;
+
+            bool isPoint = mode == MapSelectionMode.Point;
+            bool isRect = mode == MapSelectionMode.Rectangle;
+            bool isPolygon = mode == MapSelectionMode.Polygon;
+
+            this.tbSelectPoint.Checked = isPoint;
+            this.mnuSelectPoint.Checked = isPoint;
+            this.tbSelectRect.Checked = isRect;
+            this.mnuSelectRect.Checked = isRect;
+            this.tbSelectPolygon.Checked = isPolygon;
+            this.mnuSelectPolygon.Checked = isPolygon;
+
+            if (mode != MapSelectionMode.None)
+            {
+                this.tbIdentify.Checked = false;
+                this.tbSelectFeature.Checked = false;
+            }
+
+            switch (mode)
+            {
+                case MapSelectionMode.Point:
+                    this.slMessage.Text = "Chọn theo điểm: nhấp lên đối tượng (giữ Shift để chọn thêm, Esc để tắt)";
+                    break;
+                case MapSelectionMode.Rectangle:
+                    this.slMessage.Text = "Chọn theo hình chữ nhật: kéo khung trên bản đồ (giữ Shift để chọn thêm, Esc để tắt)";
+                    break;
+                case MapSelectionMode.Polygon:
+                    this.slMessage.Text = "Chọn theo đa giác: vẽ đa giác, nhấp đúp để kết thúc (giữ Shift để chọn thêm, Esc để tắt)";
+                    break;
+            }
         }
 
         private void HandleFullExtent()
@@ -309,13 +390,22 @@ namespace FloodProject
         private bool TryCancelNavigationMode()
         {
             _isSpacePanning = false;
-            if (_navigationService == null || _navigationService.ActiveMode == MapNavigationMode.None)
+            bool cancelled = false;
+
+            if (_navigationService != null && _navigationService.ActiveMode != MapNavigationMode.None)
             {
-                return false;
+                _navigationService.ClearMode();
+                cancelled = true;
             }
 
-            _navigationService.ClearMode();
-            return true;
+            if (_selectionService != null && _selectionService.ActiveMode != MapSelectionMode.None)
+            {
+                _selectionService.ClearMode();
+                this.slMessage.Text = "Sẵn sàng";
+                cancelled = true;
+            }
+
+            return cancelled;
         }
     }
 }
