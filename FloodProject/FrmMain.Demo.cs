@@ -31,7 +31,6 @@ namespace FloodProject
             this.tbExportMap.Click += (s, e) => FormHub.ShowDialogOf<FrmExportMap>(this);
             this.mnuCompareScenarios.Click += (s, e) => FormHub.ShowDialogForm(FrmCompareScenarios.Create(0), this);
             this.mnuSensitivity.Click += (s, e) => FormHub.ShowDialogForm(FrmCompareScenarios.Create(1), this);
-            this.mnuExportReport.Click += (s, e) => FormHub.ShowDialogOf<FrmExportReport>(this);
             this.mnuAbout.Click += (s, e) => MessageHelper.Info(this, "Hệ thống GIS hỗ trợ lựa chọn vị trí trạm cứu hộ lũ lụt\nPhiên bản giao diện 1.0 (chưa cài đặt chức năng)");
             this.tbNew.Image = AppIcons.Get("MapNew");
             this.tbOpen.Image = AppIcons.Get("MapOpen");

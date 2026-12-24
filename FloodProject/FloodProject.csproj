@@ -162,6 +162,8 @@
     <Compile Include="Services\OverlayService.cs" />
     <Compile Include="Services\OptionSelectionService.cs" />
     <Compile Include="Services\ServiceAreaService.cs" />
+    <Compile Include="Services\MapExportService.cs" />
+    <Compile Include="Services\ReportExportService.cs" />
     <Compile Include="Services\ScenarioService.cs" />
     <Compile Include="Services\StandardizationService.cs" />
     <Compile Include="Services\SuitabilityMapService.cs" />
@@ -658,10 +660,6 @@
     </Compile>
     <Compile Include="Forms\FrmExportReport.Designer.cs">
       <DependentUpon>FrmExportReport.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmExportReport.Demo.cs">
-      <DependentUpon>FrmExportReport.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <!-- UIGEN:END -->
   </ItemGroup>

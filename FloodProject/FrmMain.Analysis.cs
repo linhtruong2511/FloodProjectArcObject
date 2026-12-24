@@ -16,6 +16,7 @@ namespace FloodProject
         {
             this.mnuSuitability.Click += (s, e) => OpenSuitabilityMap();
             this.mnuSelectOption.Click += (s, e) => OpenOptionSelection();
+            this.mnuExportReport.Click += (s, e) => OpenExportReport();
         }
 
         private void OpenSuitabilityMap()
@@ -93,6 +94,63 @@ namespace FloodProject
                 UpdateProblemStatusBar();
             };
             _optionSelectionForm.Show(this);
+        }
+
+        private void OpenExportReport()
+        {
+            if (!EnsureProblemManagerAccess()) return;
+
+            Scenario scenario = AnalysisSession.Instance.CurrentScenario;
+            string outputGdbPath = WorkspaceHelper.ResolveOutputGdbPath(scenario.Environment);
+            string baseGdbFallback = FindBaseGdbNearMainMap();
+
+            bool hasWeights = scenario.Ahp != null && scenario.Ahp.Weights != null && scenario.Ahp.Weights.Count > 0;
+            string scorePath, levelPath, mapErr;
+            bool hasSuitability = OptionSelectionService.HasSuitabilityMap(scenario, outputGdbPath, out scorePath, out levelPath, out mapErr);
+            bool hasRanking = scenario.OptionSelection != null && scenario.OptionSelection.Options != null && scenario.OptionSelection.Options.Count > 0;
+
+            if (!hasWeights || !hasSuitability || !hasRanking)
+            {
+                var missing = new System.Collections.Generic.List<string>();
+                if (!hasWeights) missing.Add("Trọng số tiêu chí (UC12)");
+                if (!hasSuitability) missing.Add("Bản đồ thích nghi (UC13)");
+                if (!hasRanking) missing.Add("Bảng xếp hạng phương án (UC14)");
+
+                MessageHelper.Warn(
+                    this,
+                    "Kịch bản hiện tại còn thiếu kết quả bắt buộc để xuất báo cáo quyết định:\n• " +
+                    string.Join("\n• ", missing) +
+                    "\n\nVui lòng chạy các bước còn thiếu trước khi xuất báo cáo.",
+                    "Chưa đủ dữ liệu báo cáo");
+                return;
+            }
+
+            using (var form = new FrmExportReport(
+                AnalysisSession.Instance,
+                this.axPageLayoutControl1 != null ? this.axPageLayoutControl1.PageLayout : null,
+                outputGdbPath,
+                baseGdbFallback))
+            {
+                form.ShowDialog(this);
+            }
+        }
+
+        private string FindBaseGdbNearMainMap()
+        {
+            ESRI.ArcGIS.Carto.IMap map = this.axMapControl1 != null ? this.axMapControl1.Map : null;
+            if (map == null) return null;
+            string[] candidates = { "GiaoThong", "DanCu", "VungNgapLichSu", "CoSoHienCo", "DEM_30m", "DoDoc_30m" };
+            foreach (string name in candidates)
+            {
+                ESRI.ArcGIS.Carto.ILayer layer = AnalysisEnvironmentService.FindLayerByName(map, name);
+                string path = WorkspaceHelper.GetLayerDatasetPath(layer);
+                if (!string.IsNullOrEmpty(path))
+                {
+                    int idx = path.IndexOf(".gdb", System.StringComparison.OrdinalIgnoreCase);
+                    if (idx >= 0) return path.Substring(0, idx + 4);
+                }
+            }
+            return null;
         }
 
         private void RefreshAfterAnalysisLayersChanged()
