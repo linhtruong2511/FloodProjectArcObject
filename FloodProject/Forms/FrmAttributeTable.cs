@@ -13,8 +13,8 @@ namespace FloodProject.Forms
 {
     /// <summary>
     /// Cửa sổ xem bảng thuộc tính theo trang (NT-13), liên kết hai chiều Bảng – Bản đồ (NT-14),
-    /// quản lý trường / tính hình học (UC05.2 / NT-15) và chỉnh sửa thuộc tính trực tiếp hoặc
-    /// qua Form (UC05.3 / NT-16). Chức năng xuất bảng (UC07) sẽ được kích hoạt ở bước tiếp theo.
+    /// quản lý trường / tính hình học (UC05.2 / NT-15), chỉnh sửa thuộc tính trực tiếp hoặc
+    /// qua Form (UC05.3 / NT-16) và xuất bảng ra CSV / Excel UTF-8 (UC07).
     /// </summary>
     public partial class FrmAttributeTable : Form
     {
@@ -232,8 +232,8 @@ namespace FloodProject.Forms
             this.tbSave.ToolTipText = "Lưu thay đổi thuộc tính (UC05.3 – Ctrl+S)";
             this.tbCancel.Enabled = false;
             this.tbCancel.ToolTipText = "Hủy thay đổi thuộc tính chưa lưu (UC05.3)";
-            this.tbExport.Enabled = false;
-            this.tbExport.ToolTipText = "Xuất bảng ra CSV / Excel (UC07)";
+            this.tbExport.Enabled = true;
+            this.tbExport.ToolTipText = "Xuất bảng thuộc tính ra CSV (UTF-8) / Excel (.xlsx)";
 
             this.slStatus.Text = "Chưa có thay đổi";
             this.cboPageSize.SelectedIndex = 1; // 1000 bản ghi / trang
@@ -300,6 +300,7 @@ namespace FloodProject.Forms
             this.tbEditForm.Click += (s, e) => HandleEditForm();
             this.tbSave.Click += (s, e) => HandleSaveEdits();
             this.tbCancel.Click += (s, e) => HandleCancelEdits();
+            this.tbExport.Click += (s, e) => HandleExport();
 
             this.dgvTable.SelectionChanged += DgvTable_SelectionChanged;
             this.dgvTable.CurrentCellChanged += DgvTable_CurrentCellChanged;
@@ -1484,6 +1485,33 @@ namespace FloodProject.Forms
                     }
                 }
             }
+        }
+
+        private void HandleExport()
+        {
+            if (!AttributeTableService.IsValidLayer(_featureLayer))
+            {
+                MessageHelper.Warn(this, AttributeTableService.InvalidLayerError, "Xuất bảng");
+                return;
+            }
+
+            if (_pendingEdits.Count > 0)
+            {
+                DialogResult answer = MessageHelper.Ask(
+                    this,
+                    "Bạn có thay đổi thuộc tính chưa lưu.\nDữ liệu xuất sẽ là dữ liệu đã lưu trên lớp. Bạn có muốn tiếp tục xuất không?",
+                    "Xuất bảng",
+                    MessageBoxButtons.YesNo);
+                if (answer != DialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            TableExportSource source = TableExportSource.FromFeatureLayer(
+                _featureLayer,
+                defaultSelectedOnly: this.chkSelectedOnly.Checked);
+            FrmExportTable.ShowExportDialog(this, source);
         }
 
         private void RefreshMapAfterAttributeEdit()

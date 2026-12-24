@@ -158,7 +158,7 @@ namespace FloodProject.Forms
             this.cboMode.SelectedIndex = 0;
 
             this.btnExport.Enabled = false;
-            _toolTip.SetToolTip(this.btnExport, "Xuất kết quả ra CSV / Excel (UC07)");
+            _toolTip.SetToolTip(this.btnExport, "Xuất kết quả truy vấn ra CSV (UTF-8) / Excel (.xlsx)");
             _toolTip.SetToolTip(this.btnValidate, "Kiểm tra cú pháp biểu thức SQL");
             _toolTip.SetToolTip(this.btnDelete, "Xóa trắng biểu thức WHERE");
             _toolTip.SetToolTip(this.lstFields, "Nhấp đúp để chèn tên trường vào biểu thức");
@@ -197,6 +197,7 @@ namespace FloodProject.Forms
             this.btnDelete.Click += (s, e) => ClearExpression();
             this.btnApply.Click += (s, e) => ApplyOrConfirm();
             this.btnResults.Click += (s, e) => OpenQueryResults();
+            this.btnExport.Click += (s, e) => ExportSelectedResults();
             this.btnClose.Click += (s, e) => this.Close();
         }
 
@@ -230,6 +231,7 @@ namespace FloodProject.Forms
             this.btnApply.Enabled = hasLayer;
             this.btnGetValues.Enabled = false;
             this.btnResults.Enabled = hasLayer && !_builderOnly;
+            this.btnExport.Enabled = hasLayer && !_builderOnly;
 
             if (!hasLayer)
             {
@@ -528,6 +530,32 @@ namespace FloodProject.Forms
             {
                 dlg.ShowDialog(this);
             }
+        }
+
+        private void ExportSelectedResults()
+        {
+            if (_currentLayerOption == null || !AttributeTableService.IsValidLayer(_currentLayerOption.Layer))
+            {
+                MessageHelper.Info(this, QueryService.NoQueryableLayerMessage, "Xuất kết quả");
+                return;
+            }
+
+            List<int> oids = AttributeTableService.GetSelectedOids(_currentLayerOption.Layer);
+            if (oids.Count == 0)
+            {
+                MessageHelper.Info(
+                    this,
+                    "Lớp \"" + _currentLayerOption.DisplayName + "\" chưa có đối tượng nào đang được chọn.",
+                    "Xuất kết quả");
+                return;
+            }
+
+            string desc = _lastResult != null && ReferenceEquals(_lastResult.TargetLayer, _currentLayerOption.Layer)
+                ? _lastResult.Description
+                : "Tập đang chọn";
+
+            TableExportSource source = TableExportSource.FromQueryResult(_currentLayerOption.Layer, oids, desc);
+            FrmExportTable.ShowExportDialog(this, source);
         }
 
         private void UpdateLayerSelectionStatus()

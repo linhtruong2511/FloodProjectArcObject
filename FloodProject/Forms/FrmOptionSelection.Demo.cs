@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using FloodProject.Forms;
+using FloodProject.Services;
 
 namespace FloodProject.Forms
 {
@@ -16,7 +17,13 @@ namespace FloodProject.Forms
             this.dgvRanking.Rows.Add(new object[] { 4, "PA05", "22.350", "2,24", "4,41", "95", "887", "1,9" });
             this.dgvRanking.Rows.Add(new object[] { 5, "PA02", "17.600", "1,76", "4,36", "320", "1.015", "4,5" });
             this.btnExtent.Click += (s, e) => FormHub.ShowDialogOf<FrmServiceArea>(this);
-            this.btnExport.Click += (s, e) => FormHub.ShowDialogOf<FrmExportTable>(this);
+            this.btnExport.Click += (s, e) => FrmExportTable.ShowExportDialog(
+                this,
+                TableExportSource.FromDataGridView(
+                    this.dgvRanking,
+                    "BangXepHang_KB01",
+                    "BangXepHang",
+                    "Bảng xếp hạng phương án"));
             this.dgvRanking.Rows[0].Selected = true;
         }
     }

@@ -76,6 +76,7 @@ namespace FloodProject.Forms
             {
                 this.lblTitle.Text = AttributeTableService.InvalidLayerError;
                 this.btnZoomTo.Enabled = false;
+                this.btnExport.Enabled = false;
                 UpdatePagingControls();
                 return;
             }
@@ -85,6 +86,7 @@ namespace FloodProject.Forms
             {
                 this.lblTitle.Text = errorMessage ?? "Không thể đọc cấu trúc lớp.";
                 this.btnZoomTo.Enabled = false;
+                this.btnExport.Enabled = false;
                 UpdatePagingControls();
                 return;
             }
@@ -94,6 +96,7 @@ namespace FloodProject.Forms
 
             UpdateTitleLabel();
             this.btnZoomTo.Enabled = _resultOids.Count > 0 && _mapControl != null;
+            this.btnExport.Enabled = _resultOids.Count > 0;
 
             if (_resultOids.Count == 0)
             {
@@ -114,7 +117,7 @@ namespace FloodProject.Forms
             this.dgvResult.VirtualMode = false;
 
             this.btnExport.Enabled = false;
-            _toolTip.SetToolTip(this.btnExport, "Xuất kết quả ra CSV / Excel (UC07)");
+            _toolTip.SetToolTip(this.btnExport, "Xuất kết quả truy vấn ra CSV (UTF-8) / Excel (.xlsx)");
             _toolTip.SetToolTip(this.btnZoomTo, "Phóng tới và nhấp nháy tất cả đối tượng trong kết quả");
             _toolTip.SetToolTip(this.dgvResult, "Nhấp đúp vào một dòng để phóng tới đối tượng tương ứng trên bản đồ");
 
@@ -150,6 +153,7 @@ namespace FloodProject.Forms
         private void WireEvents()
         {
             this.btnZoomTo.Click += (s, e) => ZoomToAllResults();
+            this.btnExport.Click += (s, e) => ExportResults();
             this.btnClose.Click += (s, e) => this.Close();
             this.dgvResult.CellDoubleClick += DgvResult_CellDoubleClick;
             this.dgvResult.KeyDown += DgvResult_KeyDown;
@@ -248,6 +252,21 @@ namespace FloodProject.Forms
                 _btnPrevPage.Enabled = _currentPageIndex > 0;
                 _btnNextPage.Enabled = _currentPageIndex < _totalPages - 1;
             }
+        }
+
+        private void ExportResults()
+        {
+            if (_featureLayer == null || _resultOids.Count == 0)
+            {
+                MessageHelper.Info(this, "Không có kết quả truy vấn để xuất.", "Xuất kết quả");
+                return;
+            }
+
+            TableExportSource source = TableExportSource.FromQueryResult(
+                _featureLayer,
+                _resultOids,
+                _queryDescription);
+            FrmExportTable.ShowExportDialog(this, source);
         }
 
         private void ZoomToAllResults()

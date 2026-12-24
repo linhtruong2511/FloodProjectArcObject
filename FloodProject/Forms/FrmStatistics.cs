@@ -24,6 +24,7 @@ namespace FloodProject.Forms
 
         private bool _suppressLayerChange;
         private QueryLayerOption _currentLayerOption;
+        private StatisticsResult _lastResult;
         private Font _summaryBoldFont;
 
         public FrmStatistics()
@@ -105,7 +106,7 @@ namespace FloodProject.Forms
             _summaryBoldFont = new Font(this.dgvResult.Font, FontStyle.Bold);
 
             this.btnExport.Enabled = false;
-            _toolTip.SetToolTip(this.btnExport, "Xuất bảng thống kê ra CSV / Excel (UC07)");
+            _toolTip.SetToolTip(this.btnExport, "Xuất bảng thống kê ra CSV (UTF-8) / Excel (.xlsx)");
             this.dgvResult_StdDev.ToolTipText = "Độ lệch chuẩn tổng thể (σ)";
             this.grpResult.Text = "Kết quả thống kê";
         }
@@ -118,12 +119,15 @@ namespace FloodProject.Forms
             };
 
             this.btnStatistics.Click += (s, e) => RunStatistics();
+            this.btnExport.Click += (s, e) => ExportStatistics();
             this.btnClose.Click += (s, e) => this.Close();
         }
 
         private void OnSelectedLayerChanged()
         {
             _currentLayerOption = this.cboLayer.SelectedItem as QueryLayerOption;
+            _lastResult = null;
+            this.btnExport.Enabled = false;
             this.cboField.Items.Clear();
             this.cboGroup.Items.Clear();
             this.dgvResult.Rows.Clear();
@@ -226,6 +230,8 @@ namespace FloodProject.Forms
                 }
 
                 PopulateResultGrid(result);
+                _lastResult = result;
+                this.btnExport.Enabled = this.dgvResult.Rows.Count > 0;
             }
             finally
             {
@@ -272,6 +278,26 @@ namespace FloodProject.Forms
                 scopeText,
                 result.TotalValidCount,
                 nullNote);
+        }
+
+        private void ExportStatistics()
+        {
+            if (this.dgvResult.Rows.Count == 0)
+            {
+                MessageHelper.Info(this, "Chưa có kết quả thống kê để xuất.", "Xuất bảng thống kê");
+                return;
+            }
+
+            string layerName = _currentLayerOption != null ? _currentLayerOption.DisplayName : "Lop";
+            string fieldName = _lastResult != null ? _lastResult.NumericFieldName : "ThongKe";
+            string baseName = "ThongKe_" + layerName + "_" + fieldName;
+
+            TableExportSource source = TableExportSource.FromDataGridView(
+                this.dgvResult,
+                baseName,
+                "ThongKe",
+                "Thống kê – " + fieldName);
+            FrmExportTable.ShowExportDialog(this, source);
         }
 
         private static string FormatStatNumber(double value)
