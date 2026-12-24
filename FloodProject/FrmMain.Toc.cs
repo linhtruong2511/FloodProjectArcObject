@@ -10,9 +10,10 @@ using FloodProject.Utils;
 namespace FloodProject
 {
     /// <summary>
-    /// Quản lý lớp trên TOC (UC03.2 / NT-08):
+    /// Quản lý lớp trên TOC (UC03.2 / NT-08) và xem thông tin lớp (UC03.3 / NT-12):
     /// bật/tắt hiển thị, đổi tên, gỡ lớp khỏi bản đồ, thiết lập tỷ lệ hiển thị,
-    /// kéo thả đổi thứ tự lớp, sửa nhãn trực tiếp trên TOC và menu ngữ cảnh chuột phải.
+    /// kéo thả đổi thứ tự lớp, sửa nhãn trực tiếp trên TOC, menu ngữ cảnh chuột phải
+    /// và hiển thị thuộc tính chi tiết lớp vector / raster.
     /// </summary>
     public partial class FrmMain
     {
@@ -31,6 +32,8 @@ namespace FloodProject
             this.mnuTocRename.Click += (s, e) => HandleRenameContextLayer();
             this.mnuTocRemove.Click += (s, e) => HandleRemoveContextLayer();
             this.mnuTocScale.Click += (s, e) => HandleSetContextLayerScale();
+            this.mnuTocPropsV.Click += (s, e) => HandleShowContextLayerInfo();
+            this.mnuTocPropsR.Click += (s, e) => HandleShowContextLayerInfo();
 
             this.axTOCControl1.OnMouseDown += axTOCControl1_OnMouseDown;
             this.axTOCControl1.OnBeginLabelEdit += axTOCControl1_OnBeginLabelEdit;
@@ -263,6 +266,29 @@ namespace FloodProject
                         minText,
                         maxText);
                 }
+            }
+        }
+
+        private void HandleShowContextLayerInfo()
+        {
+            ILayer layer = ResolveContextOrSelectedLayer();
+            if (layer == null)
+            {
+                MessageHelper.Info(this, MapNavigationService.SelectLayerPrompt);
+                return;
+            }
+
+            LayerInfoModel info;
+            string errorMessage;
+            if (!LayerInfoService.TryBuildLayerInfo(layer, GetActiveMap(), out info, out errorMessage))
+            {
+                MessageHelper.Info(this, errorMessage);
+                return;
+            }
+
+            using (var dlg = new FrmLayerInfo(info))
+            {
+                dlg.ShowDialog(this);
             }
         }
 
