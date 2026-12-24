@@ -13,7 +13,21 @@ using FloodProject.Utils;
 
 namespace FloodProject.Services
 {
-    /// <summary>Thông tin mô tả một trường thuộc tính hiển thị trên bảng thuộc tính (UC05.1).</summary>
+    /// <summary>Một mục lựa chọn của miền giá trị danh mục (CodedValueDomain).</summary>
+    public sealed class CodedDomainOption
+    {
+        public object RawValue { get; set; }
+        public string CodeKey { get; set; }
+        public string DisplayName { get; set; }
+        public bool IsEmptyOption { get; set; }
+
+        public override string ToString()
+        {
+            return DisplayName ?? string.Empty;
+        }
+    }
+
+    /// <summary>Thông tin mô tả một trường thuộc tính hiển thị trên bảng thuộc tính (UC05.1–UC05.3).</summary>
     public sealed class AttributeFieldInfo
     {
         public int Index { get; set; }
@@ -25,8 +39,18 @@ namespace FloodProject.Services
         public bool IsOid { get; set; }
         public bool IsNumeric { get; set; }
         public bool IsEditable { get; set; }
+        public bool IsNullable { get; set; }
+        public bool IsRequired { get; set; }
         public bool IsSystemField { get; set; }
+        public bool CanEdit { get; set; }
         public int Length { get; set; }
+        public object DefaultValue { get; set; }
+        public string DomainName { get; set; }
+        public bool HasCodedDomain { get; set; }
+        public bool HasRangeDomain { get; set; }
+        public object RangeMin { get; set; }
+        public object RangeMax { get; set; }
+        public List<CodedDomainOption> CodedValues { get; set; } = new List<CodedDomainOption>();
         public Type ColumnType { get; set; }
     }
 
@@ -106,7 +130,13 @@ namespace FloodProject.Services
                         bool isOid = field.Type == esriFieldType.esriFieldTypeOID
                             || (meta.HasOid && string.Equals(name, meta.OidFieldName, StringComparison.OrdinalIgnoreCase));
 
-                        meta.Fields.Add(new AttributeFieldInfo
+                        bool isSystem = FieldManagementService.IsSystemField(fc, field);
+                        bool isEditable = field.Editable;
+                        bool isNullable = field.IsNullable;
+                        bool canEdit = !isSystem && isEditable && !isOid;
+                        bool isRequired = canEdit && !isNullable;
+
+                        var info = new AttributeFieldInfo
                         {
                             Index = i,
                             Name = name,
@@ -116,11 +146,18 @@ namespace FloodProject.Services
                             FieldType = field.Type,
                             IsOid = isOid,
                             IsNumeric = VectorSymbologyService.IsNumericFieldType(field.Type),
-                            IsEditable = field.Editable,
-                            IsSystemField = FieldManagementService.IsSystemField(fc, field),
+                            IsEditable = isEditable,
+                            IsNullable = isNullable,
+                            IsRequired = isRequired,
+                            IsSystemField = isSystem,
+                            CanEdit = canEdit,
                             Length = field.Length,
+                            DefaultValue = SafeGetDefaultValue(field),
                             ColumnType = MapColumnType(field.Type)
-                        });
+                        };
+
+                        PopulateDomainInfo(field, info);
+                        meta.Fields.Add(info);
                     }
 
                     // Đảm bảo cột OID luôn nằm đầu tiên để dễ tra cứu.
@@ -264,7 +301,25 @@ namespace FloodProject.Services
             out DataTable table,
             out string errorMessage)
         {
-            table = CreateEmptyTable(metadata);
+            return LoadPage(featureClass, metadata, sourceOids, pageIndex, pageSize, false, out table, out errorMessage);
+        }
+
+        /// <summary>
+        /// Nạp một trang dữ liệu vào DataTable. Khi <paramref name="forEditing"/> = true, các cột
+        /// có CodedValueDomain dùng khóa chuỗi và các cột còn lại dùng typeof(object) để giữ nguyên
+        /// giá trị nhập sai kiểu cho việc tô đỏ và báo lỗi trực quan trên lưới (UC05.3).
+        /// </summary>
+        public static bool LoadPage(
+            IFeatureClass featureClass,
+            AttributeTableMetadata metadata,
+            IList<int> sourceOids,
+            int pageIndex,
+            int pageSize,
+            bool forEditing,
+            out DataTable table,
+            out string errorMessage)
+        {
+            table = CreateEmptyTable(metadata, forEditing);
             errorMessage = null;
 
             if (featureClass == null || metadata == null || pageSize <= 0 || pageIndex < 0)
@@ -287,10 +342,10 @@ namespace FloodProject.Services
                     pageOids[i] = sourceOids[start + i];
                 }
 
-                return FillPageByOids(featureClass, metadata, pageOids, table, out errorMessage);
+                return FillPageByOids(featureClass, metadata, pageOids, table, forEditing, out errorMessage);
             }
 
-            return FillPageSequentially(featureClass, metadata, start, pageSize, table, out errorMessage);
+            return FillPageSequentially(featureClass, metadata, start, pageSize, table, forEditing, out errorMessage);
         }
 
         private static bool FillPageByOids(
@@ -298,6 +353,7 @@ namespace FloodProject.Services
             AttributeTableMetadata metadata,
             int[] pageOids,
             DataTable table,
+            bool forEditing,
             out string errorMessage)
         {
             errorMessage = null;
@@ -307,7 +363,7 @@ namespace FloodProject.Services
             try
             {
                 cursor = featureClass.GetFeatures(pageOids, true);
-                ReadCursorIntoDictionary(cursor, metadata, rowsByOid);
+                ReadCursorIntoDictionary(cursor, metadata, rowsByOid, forEditing);
             }
             catch
             {
@@ -315,7 +371,7 @@ namespace FloodProject.Services
                 ArcComHelper.ReleaseComObject(cursor);
                 cursor = null;
 
-                if (!TryReadFeaturesByChunks(featureClass, metadata, pageOids, rowsByOid, out errorMessage))
+                if (!TryReadFeaturesByChunks(featureClass, metadata, pageOids, rowsByOid, forEditing, out errorMessage))
                 {
                     return false;
                 }
@@ -350,6 +406,7 @@ namespace FloodProject.Services
             AttributeTableMetadata metadata,
             int[] pageOids,
             Dictionary<int, object[]> rowsByOid,
+            bool forEditing,
             out string errorMessage)
         {
             errorMessage = null;
@@ -373,7 +430,7 @@ namespace FloodProject.Services
                     filter.SubFields = subFields;
                     filter.WhereClause = metadata.OidFieldName + " IN (" + string.Join(",", ids) + ")";
                     cursor = featureClass.Search(filter, true);
-                    ReadCursorIntoDictionary(cursor, metadata, rowsByOid);
+                    ReadCursorIntoDictionary(cursor, metadata, rowsByOid, forEditing);
                 }
                 catch (COMException ex)
                 {
@@ -398,7 +455,8 @@ namespace FloodProject.Services
         private static void ReadCursorIntoDictionary(
             IFeatureCursor cursor,
             AttributeTableMetadata metadata,
-            Dictionary<int, object[]> rowsByOid)
+            Dictionary<int, object[]> rowsByOid,
+            bool forEditing)
         {
             if (cursor == null) return;
 
@@ -411,7 +469,7 @@ namespace FloodProject.Services
                 {
                     AttributeFieldInfo info = metadata.Fields[i];
                     object raw = info.IsOid ? (object)feature.OID : SafeGetValue(feature, info.Index);
-                    rowValues[i] = ConvertCellValue(raw, info);
+                    rowValues[i] = ConvertCellValue(raw, info, forEditing);
                 }
 
                 rowsByOid[feature.OID] = rowValues;
@@ -424,6 +482,7 @@ namespace FloodProject.Services
             int skip,
             int take,
             DataTable table,
+            bool forEditing,
             out string errorMessage)
         {
             errorMessage = null;
@@ -456,7 +515,7 @@ namespace FloodProject.Services
                     for (int i = 0; i < fieldCount; i++)
                     {
                         AttributeFieldInfo info = metadata.Fields[i];
-                        rowValues[i] = ConvertCellValue(SafeGetValue(feature, info.Index), info);
+                        rowValues[i] = ConvertCellValue(SafeGetValue(feature, info.Index), info, forEditing);
                     }
 
                     table.Rows.Add(rowValues);
@@ -948,7 +1007,7 @@ namespace FloodProject.Services
             return value.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"));
         }
 
-        private static DataTable CreateEmptyTable(AttributeTableMetadata metadata)
+        private static DataTable CreateEmptyTable(AttributeTableMetadata metadata, bool forEditing)
         {
             var table = new DataTable();
             if (metadata == null) return table;
@@ -957,7 +1016,21 @@ namespace FloodProject.Services
             {
                 if (!table.Columns.Contains(field.Name))
                 {
-                    table.Columns.Add(field.Name, field.ColumnType ?? typeof(string));
+                    Type colType;
+                    if (forEditing && field.HasCodedDomain)
+                    {
+                        colType = typeof(string);
+                    }
+                    else if (forEditing)
+                    {
+                        colType = typeof(object);
+                    }
+                    else
+                    {
+                        colType = field.ColumnType ?? typeof(string);
+                    }
+
+                    table.Columns.Add(field.Name, colType);
                 }
             }
 
@@ -982,8 +1055,84 @@ namespace FloodProject.Services
             }
         }
 
-        private static object ConvertCellValue(object raw, AttributeFieldInfo info)
+        private static object SafeGetDefaultValue(IField field)
         {
+            if (field == null) return null;
+            try
+            {
+                object val = field.DefaultValue;
+                return val == DBNull.Value ? null : val;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void PopulateDomainInfo(IField field, AttributeFieldInfo info)
+        {
+            if (field == null || info == null) return;
+
+            IDomain domain = null;
+            try
+            {
+                domain = field.Domain;
+                if (domain == null) return;
+
+                info.DomainName = domain.Name ?? string.Empty;
+
+                if (domain is ICodedValueDomain coded)
+                {
+                    info.HasCodedDomain = true;
+                    if (info.IsNullable)
+                    {
+                        info.CodedValues.Add(new CodedDomainOption
+                        {
+                            RawValue = DBNull.Value,
+                            CodeKey = AttributeEditService.NullDomainKey,
+                            DisplayName = "(Trống)",
+                            IsEmptyOption = true
+                        });
+                    }
+
+                    for (int i = 0; i < coded.CodeCount; i++)
+                    {
+                        object codeValue = coded.get_Value(i);
+                        string codeName = coded.get_Name(i);
+                        string key = AttributeEditService.ToDomainKey(codeValue);
+                        string display = string.IsNullOrWhiteSpace(codeName)
+                            ? Convert.ToString(codeValue, CultureInfo.CurrentCulture)
+                            : codeName;
+
+                        info.CodedValues.Add(new CodedDomainOption
+                        {
+                            RawValue = codeValue,
+                            CodeKey = key,
+                            DisplayName = display,
+                            IsEmptyOption = false
+                        });
+                    }
+                }
+                else if (domain is IRangeDomain range)
+                {
+                    info.HasRangeDomain = true;
+                    info.RangeMin = range.MinValue;
+                    info.RangeMax = range.MaxValue;
+                }
+            }
+            catch
+            {
+                // bỏ qua nếu nguồn dữ liệu không đọc được domain
+            }
+        }
+
+        private static object ConvertCellValue(object raw, AttributeFieldInfo info, bool forEditing)
+        {
+            if (forEditing && info != null && info.HasCodedDomain)
+            {
+                return AttributeEditService.ToDomainKey(raw);
+            }
+
             if (raw == null || raw == DBNull.Value)
             {
                 return DBNull.Value;

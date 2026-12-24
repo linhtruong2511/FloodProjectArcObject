@@ -38,9 +38,9 @@ namespace FloodProject
             this.mnuStopEditNoSave.Click += (s, e) => MessageHelper.Ask(this, "Hủy phiên biên tập? Mọi thay đổi chưa lưu sẽ bị bỏ.", "Hủy phiên biên tập", MessageBoxButtons.YesNo);
             this.tbCancelEdit.Click += (s, e) => MessageHelper.Ask(this, "Hủy phiên biên tập? Mọi thay đổi chưa lưu sẽ bị bỏ.", "Hủy phiên biên tập", MessageBoxButtons.YesNo);
             this.tbDeleteFeature.Click += (s, e) => MessageHelper.Ask(this, "Bạn có chắc muốn xóa đối tượng đã chọn không?", "Xóa đối tượng", MessageBoxButtons.YesNo);
-            this.tbCreatePoint.Click += (s, e) => FormHub.ShowDialogForm(FrmEditAttributes.Create(true), this);
-            this.tbCreateLine.Click += (s, e) => FormHub.ShowDialogForm(FrmEditAttributes.Create(true), this);
-            this.tbCreatePolygon.Click += (s, e) => FormHub.ShowDialogForm(FrmEditAttributes.Create(true), this);
+            this.tbCreatePoint.Click += (s, e) => MessageHelper.Info(this, "Chức năng tạo đối tượng điểm (UC09.2) chưa được triển khai.", "Tạo điểm");
+            this.tbCreateLine.Click += (s, e) => MessageHelper.Info(this, "Chức năng tạo đối tượng đường (UC09.2) chưa được triển khai.", "Tạo đường");
+            this.tbCreatePolygon.Click += (s, e) => MessageHelper.Info(this, "Chức năng tạo đối tượng vùng (UC09.2) chưa được triển khai.", "Tạo vùng");
             this.mnuGeometryOps.Click += (s, e) => FormHub.ShowDialogOf<FrmGeometryOperations>(this);
             this.tbGeometryOps.Click += (s, e) => FormHub.ShowDialogOf<FrmGeometryOperations>(this);
             this.mnuTabMap.Click += (s, e) => this.tabMain.SelectedTab = this.tpMap;

@@ -12,17 +12,58 @@ using FloodProject.Utils;
 namespace FloodProject.Forms
 {
     /// <summary>
-    /// Cửa sổ xem bảng thuộc tính theo trang (NT-13), liên kết hai chiều Bảng – Bản đồ (NT-14)
-    /// cho lớp vector (UC05.1) và quản lý trường thuộc tính / tính hình học (UC05.2 / NT-15).
-    /// Các chức năng chỉnh sửa (UC05.3) và xuất bảng (UC07) sẽ được kích hoạt ở các bước tiếp theo.
+    /// Cửa sổ xem bảng thuộc tính theo trang (NT-13), liên kết hai chiều Bảng – Bản đồ (NT-14),
+    /// quản lý trường / tính hình học (UC05.2 / NT-15) và chỉnh sửa thuộc tính trực tiếp hoặc
+    /// qua Form (UC05.3 / NT-16). Chức năng xuất bảng (UC07) sẽ được kích hoạt ở bước tiếp theo.
     /// </summary>
     public partial class FrmAttributeTable : Form
     {
+        private static readonly Color ErrorBackColor = Color.MistyRose;
+        private static readonly Color ErrorForeColor = Color.FromArgb(198, 40, 40);
+        private static readonly Color ErrorSelectionBackColor = Color.FromArgb(211, 47, 47);
+        private static readonly Color ModifiedBackColor = Color.FromArgb(255, 249, 196);
+        private static readonly Color ReadOnlyBackColor = Color.FromArgb(245, 246, 248);
+
+        private struct CellEditKey : IEquatable<CellEditKey>
+        {
+            public readonly int Oid;
+            public readonly string FieldName;
+
+            public CellEditKey(int oid, string fieldName)
+            {
+                Oid = oid;
+                FieldName = (fieldName ?? string.Empty).ToUpperInvariant();
+            }
+
+            public bool Equals(CellEditKey other)
+            {
+                return Oid == other.Oid && string.Equals(FieldName, other.FieldName, StringComparison.Ordinal);
+            }
+
+            public override bool Equals(object obj)
+            {
+                return obj is CellEditKey other && Equals(other);
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    return (Oid * 397) ^ (FieldName != null ? FieldName.GetHashCode() : 0);
+                }
+            }
+        }
+
         private readonly IFeatureLayer _featureLayer;
         private readonly AxMapControl _mapControl;
         private readonly List<int> _allOids = new List<int>();
         private readonly HashSet<int> _selectedOidSet = new HashSet<int>();
         private readonly List<int> _selectedOidsSorted = new List<int>();
+        private readonly Dictionary<CellEditKey, object> _originalValues = new Dictionary<CellEditKey, object>();
+        private readonly Dictionary<CellEditKey, object> _pendingEdits = new Dictionary<CellEditKey, object>();
+        private readonly Dictionary<CellEditKey, string> _cellErrors = new Dictionary<CellEditKey, string>();
+        private readonly Dictionary<string, AttributeFieldInfo> _fieldLookup =
+            new Dictionary<string, AttributeFieldInfo>(StringComparer.OrdinalIgnoreCase);
         private readonly Timer _selectionSyncTimer;
 
         private AttributeTableMetadata _metadata;
@@ -33,8 +74,10 @@ namespace FloodProject.Forms
         private int _totalPages = 1;
         private bool _isLoadingPage;
         private bool _isSyncingSelection;
+        private bool _isRevertingEdits;
         private bool _suppressPageEvents;
         private bool _isClosed;
+        private bool _lastSelectedOnlyChecked;
 
         public FrmAttributeTable()
         {
@@ -99,13 +142,18 @@ namespace FloodProject.Forms
 
                 if (this.chkSelectedOnly.Checked)
                 {
+                    if (_pendingEdits.Count > 0)
+                    {
+                        return;
+                    }
                     int targetPage = Math.Min(_currentPageIndex, Math.Max(0, GetTotalPagesForCurrentSource() - 1));
                     LoadPage(targetPage, syncGridSelection: true);
                     return;
                 }
 
-                // Nếu đối tượng được chọn nằm ngoài trang hiện tại, tự chuyển đến trang chứa đối tượng đầu tiên.
-                if (_metadata.HasOid && _selectedOidsSorted.Count > 0)
+                // Nếu đối tượng được chọn nằm ngoài trang hiện tại, tự chuyển đến trang chứa đối tượng đầu tiên
+                // (không tự chuyển trang nếu đang có thay đổi chưa lưu để tránh mất dữ liệu người dùng đang sửa).
+                if (_metadata.HasOid && _selectedOidsSorted.Count > 0 && _pendingEdits.Count == 0)
                 {
                     bool anyOnCurrentPage = HasAnySelectedOidOnCurrentGrid();
                     if (!anyOnCurrentPage)
@@ -164,9 +212,9 @@ namespace FloodProject.Forms
 
         private void ConfigureGridAndControls()
         {
-            // Trong UC05.1/UC05.2 ô dữ liệu chỉ đọc; chỉnh sửa ô thuộc tính thuộc UC05.3.
-            this.dgvTable.ReadOnly = true;
+            this.dgvTable.ReadOnly = false;
             this.dgvTable.MultiSelect = true;
+            this.dgvTable.EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2;
             this.dgvTable.AutoGenerateColumns = false;
             this.dgvTable.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
             this.dgvTable.Columns.Clear();
@@ -179,17 +227,18 @@ namespace FloodProject.Forms
             this.tbCalcGeometry.Enabled = true;
             this.tbCalcGeometry.ToolTipText = "Tính diện tích / chiều dài từ hình học (UC05.2)";
             this.tbEditForm.Enabled = false;
-            this.tbEditForm.ToolTipText = "Sửa thuộc tính trên Form (UC05.3)";
+            this.tbEditForm.ToolTipText = "Sửa thuộc tính đối tượng đang chọn trên Form (UC05.3)";
             this.tbSave.Enabled = false;
-            this.tbSave.ToolTipText = "Lưu thay đổi thuộc tính (UC05.3)";
+            this.tbSave.ToolTipText = "Lưu thay đổi thuộc tính (UC05.3 – Ctrl+S)";
             this.tbCancel.Enabled = false;
-            this.tbCancel.ToolTipText = "Hủy thay đổi thuộc tính (UC05.3)";
+            this.tbCancel.ToolTipText = "Hủy thay đổi thuộc tính chưa lưu (UC05.3)";
             this.tbExport.Enabled = false;
             this.tbExport.ToolTipText = "Xuất bảng ra CSV / Excel (UC07)";
 
-            this.slStatus.Text = "Sẵn sàng (UC05.1–05.2)";
+            this.slStatus.Text = "Chưa có thay đổi";
             this.cboPageSize.SelectedIndex = 1; // 1000 bản ghi / trang
             _pageSize = 1000;
+            _lastSelectedOnlyChecked = this.chkSelectedOnly.Checked;
         }
 
         private void WireEvents()
@@ -202,7 +251,12 @@ namespace FloodProject.Forms
             this.numPage.ValueChanged += (s, e) =>
             {
                 if (_suppressPageEvents) return;
-                GoToPage((int)this.numPage.Value - 1);
+                if (!GoToPage((int)this.numPage.Value - 1))
+                {
+                    _suppressPageEvents = true;
+                    this.numPage.Value = Math.Max(1, Math.Min(_currentPageIndex + 1, _totalPages));
+                    _suppressPageEvents = false;
+                }
             };
 
             this.cboPageSize.SelectedIndexChanged += (s, e) =>
@@ -211,15 +265,30 @@ namespace FloodProject.Forms
                 int parsed;
                 if (int.TryParse(this.cboPageSize.SelectedItem as string, out parsed) && parsed > 0 && parsed != _pageSize)
                 {
+                    if (!ConfirmLeaveDirtyPage())
+                    {
+                        _suppressPageEvents = true;
+                        this.cboPageSize.SelectedItem = _pageSize.ToString();
+                        _suppressPageEvents = false;
+                        return;
+                    }
                     _pageSize = parsed;
-                    GoToPage(0);
+                    LoadPage(0, syncGridSelection: true);
                 }
             };
 
             this.chkSelectedOnly.CheckedChanged += (s, e) =>
             {
                 if (_suppressPageEvents) return;
-                GoToPage(0);
+                if (!ConfirmLeaveDirtyPage())
+                {
+                    _suppressPageEvents = true;
+                    this.chkSelectedOnly.Checked = _lastSelectedOnlyChecked;
+                    _suppressPageEvents = false;
+                    return;
+                }
+                _lastSelectedOnlyChecked = this.chkSelectedOnly.Checked;
+                LoadPage(0, syncGridSelection: true);
             };
 
             this.tbSelectAll.Click += (s, e) => HandleSelectAll();
@@ -228,10 +297,18 @@ namespace FloodProject.Forms
             this.tbAddField.Click += (s, e) => HandleAddField();
             this.tbDeleteField.Click += (s, e) => HandleDeleteField();
             this.tbCalcGeometry.Click += (s, e) => HandleCalculateGeometry();
+            this.tbEditForm.Click += (s, e) => HandleEditForm();
+            this.tbSave.Click += (s, e) => HandleSaveEdits();
+            this.tbCancel.Click += (s, e) => HandleCancelEdits();
 
             this.dgvTable.SelectionChanged += DgvTable_SelectionChanged;
             this.dgvTable.CurrentCellChanged += DgvTable_CurrentCellChanged;
             this.dgvTable.ColumnHeaderMouseClick += DgvTable_ColumnHeaderMouseClick;
+            this.dgvTable.CellBeginEdit += DgvTable_CellBeginEdit;
+            this.dgvTable.CurrentCellDirtyStateChanged += DgvTable_CurrentCellDirtyStateChanged;
+            this.dgvTable.CellValueChanged += DgvTable_CellValueChanged;
+            this.dgvTable.CellDoubleClick += DgvTable_CellDoubleClick;
+            this.dgvTable.CellFormatting += DgvTable_CellFormatting;
             this.dgvTable.DataError += (s, e) => { e.ThrowException = false; };
         }
 
@@ -279,31 +356,60 @@ namespace FloodProject.Forms
 
         private void BuildGridColumns(AttributeTableMetadata metadata)
         {
+            _fieldLookup.Clear();
             this.dgvTable.Columns.Clear();
+            this.dgvTable.ReadOnly = !metadata.HasOid;
+
             foreach (AttributeFieldInfo field in metadata.Fields)
             {
-                var col = new DataGridViewTextBoxColumn
-                {
-                    Name = field.Name,
-                    DataPropertyName = field.Name,
-                    HeaderText = field.DisplayName,
-                    ToolTipText = field.Name + " (" + field.TypeLabel + ")",
-                    ReadOnly = true,
-                    SortMode = DataGridViewColumnSortMode.NotSortable,
-                    Width = ComputeInitialColumnWidth(field)
-                };
+                _fieldLookup[field.Name] = field;
+                bool columnEditable = metadata.HasOid && field.CanEdit;
+                string headerText = field.DisplayName + (columnEditable && field.IsRequired ? " *" : string.Empty);
+                string tooltip = AttributeEditService.BuildFieldConstraintHint(field);
 
-                if (field.IsNumeric)
+                DataGridViewColumn col;
+                if (columnEditable && field.HasCodedDomain)
+                {
+                    var comboCol = new DataGridViewComboBoxColumn
+                    {
+                        Name = field.Name,
+                        DataPropertyName = field.Name,
+                        HeaderText = headerText,
+                        ToolTipText = tooltip,
+                        ReadOnly = false,
+                        SortMode = DataGridViewColumnSortMode.NotSortable,
+                        DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton,
+                        FlatStyle = FlatStyle.Flat,
+                        DisplayMember = "DisplayName",
+                        ValueMember = "CodeKey",
+                        DataSource = field.CodedValues.ToList(),
+                        Width = ComputeInitialColumnWidth(field)
+                    };
+                    col = comboCol;
+                }
+                else
+                {
+                    var textCol = new DataGridViewTextBoxColumn
+                    {
+                        Name = field.Name,
+                        DataPropertyName = field.Name,
+                        HeaderText = headerText,
+                        ToolTipText = tooltip,
+                        ReadOnly = !columnEditable,
+                        SortMode = DataGridViewColumnSortMode.NotSortable,
+                        Width = ComputeInitialColumnWidth(field)
+                    };
+                    col = textCol;
+                }
+
+                if (field.IsNumeric && !field.HasCodedDomain)
                 {
                     col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                    if (field.ColumnType == typeof(double) || field.ColumnType == typeof(float))
-                    {
-                        col.DefaultCellStyle.Format = "0.####";
-                    }
                 }
-                else if (field.ColumnType == typeof(DateTime))
+
+                if (!columnEditable)
                 {
-                    col.DefaultCellStyle.Format = "dd/MM/yyyy";
+                    col.DefaultCellStyle.BackColor = ReadOnlyBackColor;
                 }
 
                 this.dgvTable.Columns.Add(col);
@@ -342,17 +448,28 @@ namespace FloodProject.Forms
             return (int)Math.Ceiling((double)count / _pageSize);
         }
 
-        private void GoToPage(int targetPageIndex)
+        private bool GoToPage(int targetPageIndex)
         {
-            if (_metadata == null) return;
+            if (_metadata == null) return false;
             int maxIndex = Math.Max(0, GetTotalPagesForCurrentSource() - 1);
             int clamped = Math.Max(0, Math.Min(targetPageIndex, maxIndex));
+            if (clamped == _currentPageIndex && this.dgvTable.DataSource != null)
+            {
+                return true;
+            }
+            if (!ConfirmLeaveDirtyPage())
+            {
+                return false;
+            }
             LoadPage(clamped, syncGridSelection: true);
+            return true;
         }
 
         private void LoadPage(int pageIndex, bool syncGridSelection)
         {
             if (_metadata == null || _featureLayer == null) return;
+
+            DiscardPendingEditsState();
 
             int sourceCount = GetCurrentSourceCount();
             _totalPages = Math.Max(1, sourceCount > 0 ? (int)Math.Ceiling((double)sourceCount / _pageSize) : 1);
@@ -373,6 +490,7 @@ namespace FloodProject.Forms
                         GetCurrentSourceOids(),
                         _currentPageIndex,
                         _pageSize,
+                        forEditing: true,
                         out pageTable,
                         out errorMessage))
                 {
@@ -450,13 +568,78 @@ namespace FloodProject.Forms
         {
             bool hasValidMetadata = _metadata != null && _featureLayer != null;
             bool hasFeatures = totalCount > 0 && hasValidMetadata && _metadata.HasOid;
+            bool hasPending = _pendingEdits.Count > 0;
+
             this.tbSelectAll.Enabled = hasFeatures;
             this.tbClearSelection.Enabled = hasFeatures && _selectedOidSet.Count > 0;
             this.tbZoomIn.Enabled = hasFeatures && _selectedOidSet.Count > 0;
             this.tbAddField.Enabled = hasValidMetadata;
             this.tbDeleteField.Enabled = hasValidMetadata;
             this.tbCalcGeometry.Enabled = hasValidMetadata;
+            this.tbEditForm.Enabled = hasFeatures;
+            this.tbSave.Enabled = hasValidMetadata && hasPending;
+            this.tbCancel.Enabled = hasValidMetadata && hasPending;
             this.chkSelectedOnly.Enabled = hasValidMetadata && _metadata.HasOid;
+        }
+
+        private void UpdateEditStatusAndButtons()
+        {
+            if (_cellErrors.Count > 0)
+            {
+                this.slStatus.ForeColor = ErrorForeColor;
+                this.slStatus.Text = string.Format("{0} ô lỗi – không thể lưu", _cellErrors.Count);
+            }
+            else if (_pendingEdits.Count > 0)
+            {
+                this.slStatus.ForeColor = Color.FromArgb(180, 100, 0);
+                this.slStatus.Text = string.Format("{0} ô chưa lưu", _pendingEdits.Count);
+            }
+            else
+            {
+                this.slStatus.ForeColor = SystemColors.ControlText;
+                this.slStatus.Text = "Chưa có thay đổi";
+            }
+
+            if (_metadata != null)
+            {
+                UpdateActionButtonsState(_metadata.TotalCount);
+            }
+        }
+
+        private void DiscardPendingEditsState()
+        {
+            _originalValues.Clear();
+            _pendingEdits.Clear();
+            _cellErrors.Clear();
+            UpdateEditStatusAndButtons();
+        }
+
+        private bool ConfirmLeaveDirtyPage()
+        {
+            this.dgvTable.EndEdit();
+            if (_pendingEdits.Count == 0)
+            {
+                return true;
+            }
+
+            DialogResult choice = MessageHelper.Ask(
+                this,
+                AttributeEditService.UnsavedChangesPrompt,
+                "Thay đổi chưa lưu",
+                MessageBoxButtons.YesNoCancel);
+
+            if (choice == DialogResult.Yes)
+            {
+                return HandleSaveEdits();
+            }
+
+            if (choice == DialogResult.No)
+            {
+                HandleCancelEdits();
+                return true;
+            }
+
+            return false;
         }
 
         private void UpdateLayerSummaryLabel()
@@ -703,6 +886,7 @@ namespace FloodProject.Forms
         private void HandleAddField()
         {
             if (_featureLayer == null || _metadata == null) return;
+            if (!ConfirmLeaveDirtyPage()) return;
 
             using (var dlg = new FrmAddField(_featureLayer))
             {
@@ -713,6 +897,7 @@ namespace FloodProject.Forms
 
                 string addedFieldName = dlg.AddedFieldName;
                 ReloadSchemaAndCurrentPage(focusFieldName: addedFieldName);
+                this.slStatus.ForeColor = SystemColors.ControlText;
                 this.slStatus.Text = "Đã thêm trường: " + addedFieldName;
             }
         }
@@ -720,6 +905,7 @@ namespace FloodProject.Forms
         private void HandleDeleteField()
         {
             if (_featureLayer == null || _metadata == null) return;
+            if (!ConfirmLeaveDirtyPage()) return;
 
             string targetColumnName = _selectedColumnName;
             if (string.IsNullOrWhiteSpace(targetColumnName)
@@ -782,6 +968,7 @@ namespace FloodProject.Forms
         private void HandleCalculateGeometry()
         {
             if (_featureLayer == null || _metadata == null) return;
+            if (!ConfirmLeaveDirtyPage()) return;
 
             string errorMessage;
             if (!FieldManagementService.CanCalculateGeometry(_featureLayer, out errorMessage))
@@ -891,6 +1078,440 @@ namespace FloodProject.Forms
         {
             if (_lblEmptyOverlay == null) return;
             _lblEmptyOverlay.Visible = false;
+        }
+
+        private void HandleEditForm()
+        {
+            if (_featureLayer == null || _metadata == null || !_metadata.HasOid) return;
+            if (!ConfirmLeaveDirtyPage()) return;
+
+            int targetOid;
+            if (_selectedOidsSorted.Count == 1)
+            {
+                targetOid = _selectedOidsSorted[0];
+            }
+            else if (_selectedOidsSorted.Count == 0
+                && this.dgvTable.CurrentRow != null
+                && TryGetRowOid(this.dgvTable.CurrentRow, out targetOid))
+            {
+                // dùng dòng hiện tại nếu chưa đánh dấu chọn
+            }
+            else
+            {
+                MessageHelper.Info(this, AttributeEditService.SelectSingleFeaturePrompt, "Sửa thuộc tính");
+                return;
+            }
+
+            using (var dlg = new FrmEditAttributes(_featureLayer, _metadata, targetOid))
+            {
+                if (!dlg.LoadSucceeded)
+                {
+                    MessageHelper.Error(this, dlg.LoadErrorMessage, "Sửa thuộc tính");
+                    return;
+                }
+
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                LoadPage(_currentPageIndex, syncGridSelection: true);
+                RefreshMapAfterAttributeEdit();
+                this.slStatus.ForeColor = SystemColors.ControlText;
+                this.slStatus.Text = string.Format("Đã lưu {0} thay đổi (OBJECTID = {1})", dlg.UpdatedCellCount, targetOid);
+            }
+        }
+
+        private bool HandleSaveEdits()
+        {
+            if (_featureLayer == null || _metadata == null || !_metadata.HasOid) return false;
+
+            this.dgvTable.EndEdit();
+
+            if (_cellErrors.Count > 0)
+            {
+                KeyValuePair<CellEditKey, string> firstError = _cellErrors.First();
+                FocusCellByKey(firstError.Key);
+                MessageHelper.Warn(
+                    this,
+                    string.Format(
+                        "Có {0} ô dữ liệu không hợp lệ (đã tô đỏ). Vui lòng sửa lại trước khi lưu.\n\nLỗi đầu tiên (OBJECTID = {1}, {2}):\n{3}",
+                        _cellErrors.Count,
+                        firstError.Key.Oid,
+                        firstError.Key.FieldName,
+                        firstError.Value),
+                    "Lưu thay đổi thuộc tính");
+                return false;
+            }
+
+            if (_pendingEdits.Count == 0)
+            {
+                return true;
+            }
+
+            var changesByOid = new Dictionary<int, Dictionary<string, object>>();
+            foreach (KeyValuePair<CellEditKey, object> entry in _pendingEdits)
+            {
+                AttributeFieldInfo info;
+                if (!_fieldLookup.TryGetValue(entry.Key.FieldName, out info)) continue;
+
+                Dictionary<string, object> featureChanges;
+                if (!changesByOid.TryGetValue(entry.Key.Oid, out featureChanges))
+                {
+                    featureChanges = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                    changesByOid[entry.Key.Oid] = featureChanges;
+                }
+
+                featureChanges[info.Name] = entry.Value;
+            }
+
+            int updatedFeatures;
+            int updatedCells;
+            string errorMessage;
+            Cursor prev = this.Cursor;
+            this.Cursor = Cursors.WaitCursor;
+            try
+            {
+                if (!AttributeEditService.TrySaveEdits(
+                        _featureLayer,
+                        _metadata,
+                        changesByOid,
+                        out updatedFeatures,
+                        out updatedCells,
+                        out errorMessage))
+                {
+                    MessageHelper.Error(this, errorMessage, "Lưu thay đổi thuộc tính");
+                    return false;
+                }
+            }
+            finally
+            {
+                this.Cursor = prev;
+            }
+
+            LoadPage(_currentPageIndex, syncGridSelection: true);
+            RefreshMapAfterAttributeEdit();
+            this.slStatus.ForeColor = SystemColors.ControlText;
+            this.slStatus.Text = string.Format("Đã lưu {0} ô ({1} đối tượng)", updatedCells, updatedFeatures);
+            return true;
+        }
+
+        private void HandleCancelEdits()
+        {
+            if (_pendingEdits.Count == 0 && _cellErrors.Count == 0) return;
+
+            _isRevertingEdits = true;
+            try
+            {
+                this.dgvTable.CancelEdit();
+                foreach (DataGridViewRow row in this.dgvTable.Rows)
+                {
+                    int oid;
+                    if (!TryGetRowOid(row, out oid)) continue;
+
+                    foreach (DataGridViewCell cell in row.Cells)
+                    {
+                        var key = new CellEditKey(oid, cell.OwningColumn.Name);
+                        object origVal;
+                        if (_originalValues.TryGetValue(key, out origVal))
+                        {
+                            cell.Value = origVal ?? DBNull.Value;
+                            ResetCellStyle(cell);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                _isRevertingEdits = false;
+            }
+
+            DiscardPendingEditsState();
+            this.slStatus.ForeColor = SystemColors.ControlText;
+            this.slStatus.Text = "Đã hủy thay đổi";
+        }
+
+        private void DgvTable_CellBeginEdit(object sender, DataGridViewCellCancelEventArgs e)
+        {
+            if (_isLoadingPage || _isRevertingEdits || _metadata == null || !_metadata.HasOid)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            DataGridViewRow row = this.dgvTable.Rows[e.RowIndex];
+            DataGridViewColumn col = this.dgvTable.Columns[e.ColumnIndex];
+
+            AttributeFieldInfo info;
+            if (!_fieldLookup.TryGetValue(col.Name, out info) || !info.CanEdit)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            int oid;
+            if (!TryGetRowOid(row, out oid))
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            var key = new CellEditKey(oid, info.Name);
+            if (!_originalValues.ContainsKey(key))
+            {
+                _originalValues[key] = row.Cells[e.ColumnIndex].Value ?? DBNull.Value;
+            }
+        }
+
+        private void DgvTable_CurrentCellDirtyStateChanged(object sender, EventArgs e)
+        {
+            if (this.dgvTable.IsCurrentCellDirty && this.dgvTable.CurrentCell is DataGridViewComboBoxCell)
+            {
+                this.dgvTable.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        }
+
+        private void DgvTable_CellValueChanged(object sender, DataGridViewCellEventArgs e)
+        {
+            if (_isClosed || _isLoadingPage || _isRevertingEdits || _metadata == null || !_metadata.HasOid)
+            {
+                return;
+            }
+
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            DataGridViewRow row = this.dgvTable.Rows[e.RowIndex];
+            DataGridViewCell cell = row.Cells[e.ColumnIndex];
+            AttributeFieldInfo info;
+            if (!_fieldLookup.TryGetValue(cell.OwningColumn.Name, out info) || !info.CanEdit)
+            {
+                return;
+            }
+
+            int oid;
+            if (!TryGetRowOid(row, out oid)) return;
+
+            var key = new CellEditKey(oid, info.Name);
+            object newValue = cell.Value;
+            object originalValue;
+            bool hasOriginal = _originalValues.TryGetValue(key, out originalValue);
+
+            AttributeValidationResult vr = AttributeEditService.ValidateValue(info, newValue);
+            if (!vr.IsValid)
+            {
+                _pendingEdits[key] = newValue ?? DBNull.Value;
+                _cellErrors[key] = vr.ErrorMessage;
+                ApplyErrorCellStyle(cell, vr.ErrorMessage);
+            }
+            else
+            {
+                _cellErrors.Remove(key);
+                if (hasOriginal && GridValuesEqual(info, originalValue, newValue, vr.ParsedDbValue))
+                {
+                    _pendingEdits.Remove(key);
+                    _originalValues.Remove(key);
+                    ResetCellStyle(cell);
+                }
+                else
+                {
+                    _pendingEdits[key] = newValue ?? DBNull.Value;
+                    ApplyModifiedCellStyle(cell);
+                }
+            }
+
+            UpdateEditStatusAndButtons();
+        }
+
+        private void DgvTable_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || _metadata == null || !_metadata.HasOid) return;
+            DataGridViewColumn col = this.dgvTable.Columns[e.ColumnIndex];
+            if (!col.ReadOnly)
+            {
+                this.dgvTable.CurrentCell = this.dgvTable.Rows[e.RowIndex].Cells[e.ColumnIndex];
+                this.dgvTable.BeginEdit(true);
+            }
+        }
+
+        private void DgvTable_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || _metadata == null) return;
+
+            DataGridViewColumn col = this.dgvTable.Columns[e.ColumnIndex];
+            AttributeFieldInfo info;
+            if (!_fieldLookup.TryGetValue(col.Name, out info)) return;
+
+            object val = e.Value;
+            if (val == null || val == DBNull.Value)
+            {
+                return;
+            }
+
+            // Hiển thị nhãn miền giá trị cho cột CodedValueDomain chỉ đọc hoặc giá trị cũ ngoài danh mục.
+            if (info.HasCodedDomain && col is DataGridViewTextBoxColumn)
+            {
+                string key = AttributeEditService.ToDomainKey(val);
+                CodedDomainOption opt = info.CodedValues.FirstOrDefault(o => string.Equals(o.CodeKey, key, StringComparison.Ordinal));
+                if (opt != null)
+                {
+                    e.Value = opt.DisplayName;
+                    e.FormattingApplied = true;
+                }
+                return;
+            }
+
+            if (info.FieldType == ESRI.ArcGIS.Geodatabase.esriFieldType.esriFieldTypeDate && val is DateTime dt)
+            {
+                e.Value = dt.ToString("dd/MM/yyyy");
+                e.FormattingApplied = true;
+                return;
+            }
+
+            if (info.FieldType == ESRI.ArcGIS.Geodatabase.esriFieldType.esriFieldTypeDouble
+                || info.FieldType == ESRI.ArcGIS.Geodatabase.esriFieldType.esriFieldTypeSingle)
+            {
+                if (val is double d)
+                {
+                    e.Value = d.ToString("0.####");
+                    e.FormattingApplied = true;
+                }
+                else if (val is float f)
+                {
+                    e.Value = f.ToString("0.####");
+                    e.FormattingApplied = true;
+                }
+            }
+        }
+
+        private static void ApplyErrorCellStyle(DataGridViewCell cell, string errorMessage)
+        {
+            cell.Style.BackColor = ErrorBackColor;
+            cell.Style.ForeColor = ErrorForeColor;
+            cell.Style.SelectionBackColor = ErrorSelectionBackColor;
+            cell.Style.SelectionForeColor = Color.White;
+            cell.ErrorText = errorMessage;
+            cell.ToolTipText = errorMessage;
+        }
+
+        private static void ApplyModifiedCellStyle(DataGridViewCell cell)
+        {
+            cell.Style.BackColor = ModifiedBackColor;
+            cell.Style.ForeColor = SystemColors.ControlText;
+            cell.Style.SelectionBackColor = Color.Empty;
+            cell.Style.SelectionForeColor = Color.Empty;
+            cell.ErrorText = string.Empty;
+            cell.ToolTipText = "Đã sửa (chưa lưu)";
+        }
+
+        private static void ResetCellStyle(DataGridViewCell cell)
+        {
+            cell.Style.BackColor = Color.Empty;
+            cell.Style.ForeColor = Color.Empty;
+            cell.Style.SelectionBackColor = Color.Empty;
+            cell.Style.SelectionForeColor = Color.Empty;
+            cell.ErrorText = string.Empty;
+            cell.ToolTipText = string.Empty;
+        }
+
+        private static bool GridValuesEqual(AttributeFieldInfo info, object originalCellVal, object currentCellVal, object validatedDbVal)
+        {
+            if (info.HasCodedDomain)
+            {
+                string k1 = AttributeEditService.ToDomainKey(originalCellVal);
+                string k2 = AttributeEditService.ToDomainKey(currentCellVal);
+                return string.Equals(k1, k2, StringComparison.Ordinal);
+            }
+
+            if (info.FieldType == ESRI.ArcGIS.Geodatabase.esriFieldType.esriFieldTypeString)
+            {
+                string s1 = originalCellVal == null || originalCellVal == DBNull.Value ? string.Empty : originalCellVal.ToString();
+                string s2 = validatedDbVal == null || validatedDbVal == DBNull.Value ? string.Empty : validatedDbVal.ToString();
+                return string.Equals(s1, s2, StringComparison.Ordinal);
+            }
+
+            AttributeValidationResult origValid = AttributeEditService.ValidateValue(info, originalCellVal);
+            if (!origValid.IsValid) return false;
+
+            object v1 = origValid.ParsedDbValue;
+            object v2 = validatedDbVal;
+            bool n1 = v1 == null || v1 == DBNull.Value;
+            bool n2 = v2 == null || v2 == DBNull.Value;
+            if (n1 && n2) return true;
+            if (n1 != n2) return false;
+
+            if (info.IsNumeric)
+            {
+                try
+                {
+                    double d1 = Convert.ToDouble(v1, System.Globalization.CultureInfo.InvariantCulture);
+                    double d2 = Convert.ToDouble(v2, System.Globalization.CultureInfo.InvariantCulture);
+                    return info.FieldType == ESRI.ArcGIS.Geodatabase.esriFieldType.esriFieldTypeSingle
+                        ? Math.Abs((float)d1 - (float)d2) < 1e-6f
+                        : Math.Abs(d1 - d2) < 1e-10;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            return Equals(v1, v2);
+        }
+
+        private void FocusCellByKey(CellEditKey key)
+        {
+            foreach (DataGridViewRow row in this.dgvTable.Rows)
+            {
+                int oid;
+                if (!TryGetRowOid(row, out oid) || oid != key.Oid) continue;
+
+                foreach (DataGridViewCell cell in row.Cells)
+                {
+                    if (string.Equals(cell.OwningColumn.Name, key.FieldName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        this.dgvTable.CurrentCell = cell;
+                        try
+                        {
+                            this.dgvTable.FirstDisplayedScrollingRowIndex = row.Index;
+                            this.dgvTable.FirstDisplayedScrollingColumnIndex = cell.ColumnIndex;
+                        }
+                        catch
+                        {
+                            // bỏ qua nếu lưới chưa hoàn tất layout
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+
+        private void RefreshMapAfterAttributeEdit()
+        {
+            if (_mapControl != null && _mapControl.ActiveView != null)
+            {
+                AttributeTableService.RefreshGeoSelection(_mapControl.ActiveView);
+            }
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.S) && this.tbSave.Enabled)
+            {
+                HandleSaveEdits();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (!_isClosed && !ConfirmLeaveDirtyPage())
+            {
+                e.Cancel = true;
+                return;
+            }
+            base.OnFormClosing(e);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
