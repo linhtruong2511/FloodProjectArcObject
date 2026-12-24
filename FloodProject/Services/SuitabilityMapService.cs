@@ -527,8 +527,8 @@ namespace FloodProject.Services
                     return result;
                 }
 
-                // Gỡ lớp cũ cùng tên trên bản đồ để tránh lỗi schema lock khi ghi đè
-                RemoveLayerByNameIfPresent(map, planItem.OutputRasterName);
+                // Gỡ lớp cũ khỏi bản đồ và nhả COM lock trước khi ghi đè
+                WorkspaceHelper.ReleaseAndRemoveMapLayer(map, planItem.OutputRasterName);
 
                 string outRasterPath = Path.Combine(outputGdbPath, planItem.OutputRasterName);
                 string envError;
@@ -541,6 +541,9 @@ namespace FloodProject.Services
                         return result;
                     }
                 }
+
+                // Dọn sạch dataset cũ hoặc bảng mồ côi (ghost table / fras_*) để tránh ERROR 999999 "The table already exists"
+                GeoprocessorHelper.DeleteRasterAndOrphans(gp, outputGdbPath, planItem.OutputRasterName);
 
                 string gpError;
                 if (planItem.Action == CriterionLayerAction.UseDirectRaster && needsReproject)
@@ -779,28 +782,6 @@ namespace FloodProject.Services
                 cell_size = cellSizeMeters.ToString(CultureInfo.InvariantCulture)
             };
             return GeoprocessorHelper.ExecuteTool(gp, projectRaster, out errorMessage);
-        }
-
-        private static void RemoveLayerByNameIfPresent(IMap map, string layerName)
-        {
-            if (map == null || string.IsNullOrWhiteSpace(layerName)) return;
-            try
-            {
-                for (int i = map.LayerCount - 1; i >= 0; i--)
-                {
-                    ILayer layer = map.get_Layer(i);
-                    if (layer == null || layer is ICompositeLayer) continue;
-                    string name = TocLayerService.GetLayerDisplayName(layer).Trim();
-                    if (string.Equals(name, layerName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        map.DeleteLayer(layer);
-                    }
-                }
-            }
-            catch
-            {
-                // bỏ qua
-            }
         }
 
         private static bool ContainsSlopeHint(string text)

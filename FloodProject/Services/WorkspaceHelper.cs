@@ -436,10 +436,22 @@ namespace FloodProject.Services
             }
         }
 
-        private static void RemoveExistingLayerByName(IMap map, string targetName)
+        /// <summary>Gỡ lớp khỏi bản đồ và giải phóng COM RCW để nhả File GDB lock ngay trong cùng tiến trình.</summary>
+        public static void ReleaseAndRemoveMapLayer(IMap map, string targetName)
         {
-            if (map == null || string.IsNullOrWhiteSpace(targetName)) return;
+            bool removed = RemoveExistingLayerByName(map, targetName);
+            if (removed)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+        }
 
+        private static bool RemoveExistingLayerByName(IMap map, string targetName)
+        {
+            if (map == null || string.IsNullOrWhiteSpace(targetName)) return false;
+
+            bool removedAny = false;
             try
             {
                 for (int i = map.LayerCount - 1; i >= 0; i--)
@@ -456,6 +468,8 @@ namespace FloodProject.Services
                     if (string.Equals(name, targetName, StringComparison.OrdinalIgnoreCase))
                     {
                         map.DeleteLayer(layer);
+                        ArcComHelper.ReleaseComObject(layer);
+                        removedAny = true;
                     }
                 }
             }
@@ -463,6 +477,7 @@ namespace FloodProject.Services
             {
                 // bỏ qua nếu không gỡ được lớp cũ
             }
+            return removedAny;
         }
     }
 }

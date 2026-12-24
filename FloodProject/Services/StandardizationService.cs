@@ -813,8 +813,8 @@ namespace FloodProject.Services
                 return res;
             }
 
-            // Gỡ lớp cũ trên bản đồ để tránh schema lock khi ghi đè
-            RemoveMapLayerByName(map, outName);
+            // Gỡ lớp cũ khỏi bản đồ và nhả COM lock trước khi ghi đè
+            WorkspaceHelper.ReleaseAndRemoveMapLayer(map, outName);
 
             string saveErr;
             if (!WriteFloatRasterToFileGdb(input, res.OutputValues, res.OutputNoData, outputGdbPath, outName, out saveErr))
@@ -851,13 +851,14 @@ namespace FloodProject.Services
             return res;
         }
 
-        private static bool WriteFloatRasterToFileGdb(
+        internal static bool WriteFloatRasterToFileGdb(
             RasterGridData template,
             float[] outputValues,
             bool[] outputNoData,
             string gdbPath,
             string rasterName,
-            out string errorMessage)
+            out string errorMessage,
+            bool asByteUnsigned = false)
         {
             errorMessage = null;
             bool hasAnyNoData = false;
@@ -907,6 +908,12 @@ namespace FloodProject.Services
                     IRasterDataset oldFinal = rws.OpenRasterDataset(rasterName);
                     try { ((IDataset)oldFinal).Delete(); }
                     finally { ArcComHelper.ReleaseComObject(oldFinal); }
+                }
+                // Nếu tồn tại bảng mồ côi trùng tên (ghost table do lần ghi trước bị lỗi) thì xóa qua GP
+                if (ws2 != null && ws2.get_NameExists(esriDatasetType.esriDTTable, rasterName))
+                {
+                    var gpCleanup = GeoprocessorHelper.CreateGeoprocessor(gdbPath);
+                    GeoprocessorHelper.DeleteRasterAndOrphans(gpCleanup, gdbPath, rasterName);
                 }
 
                 IRasterDef rasterDef = new RasterDefClass();
@@ -980,12 +987,29 @@ namespace FloodProject.Services
             ESRI.ArcGIS.Geoprocessor.Geoprocessor gp = GeoprocessorHelper.CreateGeoprocessor(gdbPath);
             try
             {
+                // Khóa Extent theo template để CopyRaster không tự cắt hàng/cột biên toàn NoData (giữ đồng nhất lưới cho UC13.4)
+                if (template.Extent != null && !template.Extent.IsEmpty)
+                {
+                    string extText = string.Format(
+                        CultureInfo.InvariantCulture,
+                        "{0} {1} {2} {3}",
+                        template.Extent.XMin,
+                        template.Extent.YMin,
+                        template.Extent.XMax,
+                        template.Extent.YMax);
+                    gp.SetEnvironmentValue("extent", extText);
+                }
+
                 var copyTool = new ESRI.ArcGIS.DataManagementTools.CopyRaster
                 {
                     in_raster = writePath,
                     out_rasterdataset = finalPath,
                     nodata_value = OutputNoDataValue.ToString("0", CultureInfo.InvariantCulture)
                 };
+                if (asByteUnsigned)
+                {
+                    copyTool.pixel_type = "8_BIT_UNSIGNED";
+                }
                 string gpErr;
                 if (!GeoprocessorHelper.ExecuteTool(gp, copyTool, out gpErr))
                 {
@@ -1107,26 +1131,9 @@ namespace FloodProject.Services
             return FiveClassPalette[classIndex0To4];
         }
 
-        private static void RemoveMapLayerByName(IMap map, string targetName)
+        internal static void RemoveMapLayerByName(IMap map, string targetName)
         {
-            if (map == null || string.IsNullOrWhiteSpace(targetName)) return;
-            try
-            {
-                for (int i = map.LayerCount - 1; i >= 0; i--)
-                {
-                    ILayer layer = map.get_Layer(i);
-                    if (layer == null || layer is ICompositeLayer) continue;
-                    string name = TocLayerService.GetLayerDisplayName(layer).Trim();
-                    if (string.Equals(name, targetName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        map.DeleteLayer(layer);
-                    }
-                }
-            }
-            catch
-            {
-                // bỏ qua
-            }
+            WorkspaceHelper.ReleaseAndRemoveMapLayer(map, targetName);
         }
     }
 }

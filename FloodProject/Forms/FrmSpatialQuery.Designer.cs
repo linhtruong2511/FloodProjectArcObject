@@ -28,11 +28,11 @@ namespace FloodProject.Forms
         private void InitializeComponent()
         {
             this.pnlBtn = new System.Windows.Forms.Panel();
+            this.pnlBtnR = new System.Windows.Forms.FlowLayoutPanel();
+            this.btnClose = new System.Windows.Forms.Button();
+            this.btnApply = new System.Windows.Forms.Button();
             this.pnlBtnL = new System.Windows.Forms.FlowLayoutPanel();
             this.btnExport = new System.Windows.Forms.Button();
-            this.pnlBtnR = new System.Windows.Forms.FlowLayoutPanel();
-            this.btnApply = new System.Windows.Forms.Button();
-            this.btnClose = new System.Windows.Forms.Button();
             this.grpLocation = new System.Windows.Forms.GroupBox();
             this.fldLocation = new System.Windows.Forms.TableLayoutPanel();
             this.lbl_cboTarget = new System.Windows.Forms.Label();
@@ -47,16 +47,16 @@ namespace FloodProject.Forms
             this.cboMode = new System.Windows.Forms.ComboBox();
             this.grpAttributes = new System.Windows.Forms.GroupBox();
             this.pnlProps = new System.Windows.Forms.Panel();
-            this.btnBuildExpression = new System.Windows.Forms.Button();
             this.txtExpression = new System.Windows.Forms.TextBox();
+            this.btnBuildExpression = new System.Windows.Forms.Button();
             this.pnlResult = new System.Windows.Forms.Panel();
             this.lblResult = new System.Windows.Forms.Label();
-            ((System.ComponentModel.ISupportInitialize)(this.numD)).BeginInit();
             this.pnlBtn.SuspendLayout();
-            this.pnlBtnL.SuspendLayout();
             this.pnlBtnR.SuspendLayout();
+            this.pnlBtnL.SuspendLayout();
             this.grpLocation.SuspendLayout();
             this.fldLocation.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numD)).BeginInit();
             this.grpAttributes.SuspendLayout();
             this.pnlProps.SuspendLayout();
             this.pnlResult.SuspendLayout();
@@ -64,79 +64,82 @@ namespace FloodProject.Forms
             // 
             // pnlBtn
             // 
-            this.pnlBtn.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlBtn.Size = new System.Drawing.Size(560, 46);
-            this.pnlBtn.TabIndex = 0;
             this.pnlBtn.Controls.Add(this.pnlBtnR);
             this.pnlBtn.Controls.Add(this.pnlBtnL);
-            // 
-            // pnlBtnL
-            // 
-            this.pnlBtnL.Dock = System.Windows.Forms.DockStyle.Left;
-            this.pnlBtnL.FlowDirection = System.Windows.Forms.FlowDirection.LeftToRight;
-            this.pnlBtnL.WrapContents = false;
-            this.pnlBtnL.Padding = new System.Windows.Forms.Padding(8, 8, 0, 0);
-            this.pnlBtnL.Size = new System.Drawing.Size(148, 27);
-            this.pnlBtnL.TabIndex = 0;
-            this.pnlBtnL.Controls.Add(this.btnExport);
-            // 
-            // btnExport
-            // 
-            this.btnExport.Size = new System.Drawing.Size(130, 28);
-            this.btnExport.Text = "Xuất kết quả (KK)";
-            this.btnExport.UseVisualStyleBackColor = true;
-            this.btnExport.TabIndex = 0;
+            this.pnlBtn.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.pnlBtn.Location = new System.Drawing.Point(0, 347);
+            this.pnlBtn.Name = "pnlBtn";
+            this.pnlBtn.Size = new System.Drawing.Size(560, 46);
+            this.pnlBtn.TabIndex = 0;
             // 
             // pnlBtnR
             // 
-            this.pnlBtnR.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlBtnR.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
-            this.pnlBtnR.WrapContents = false;
-            this.pnlBtnR.Padding = new System.Windows.Forms.Padding(0, 8, 8, 0);
-            this.pnlBtnR.Size = new System.Drawing.Size(300, 27);
-            this.pnlBtnR.TabIndex = 1;
             this.pnlBtnR.Controls.Add(this.btnClose);
             this.pnlBtnR.Controls.Add(this.btnApply);
-            // 
-            // btnApply
-            // 
-            this.btnApply.Size = new System.Drawing.Size(88, 28);
-            this.btnApply.Text = "Áp dụng";
-            this.btnApply.UseVisualStyleBackColor = true;
-            this.btnApply.TabIndex = 0;
+            this.pnlBtnR.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlBtnR.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
+            this.pnlBtnR.Location = new System.Drawing.Point(148, 0);
+            this.pnlBtnR.Name = "pnlBtnR";
+            this.pnlBtnR.Padding = new System.Windows.Forms.Padding(0, 8, 8, 0);
+            this.pnlBtnR.Size = new System.Drawing.Size(412, 46);
+            this.pnlBtnR.TabIndex = 1;
+            this.pnlBtnR.WrapContents = false;
             // 
             // btnClose
             // 
-            this.btnClose.Size = new System.Drawing.Size(88, 28);
-            this.btnClose.Text = "Đóng";
             this.btnClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnClose.UseVisualStyleBackColor = true;
+            this.btnClose.Location = new System.Drawing.Point(313, 11);
+            this.btnClose.Name = "btnClose";
+            this.btnClose.Size = new System.Drawing.Size(88, 28);
             this.btnClose.TabIndex = 1;
+            this.btnClose.Text = "Đóng";
+            this.btnClose.UseVisualStyleBackColor = true;
+            // 
+            // btnApply
+            // 
+            this.btnApply.Location = new System.Drawing.Point(219, 11);
+            this.btnApply.Name = "btnApply";
+            this.btnApply.Size = new System.Drawing.Size(88, 28);
+            this.btnApply.TabIndex = 0;
+            this.btnApply.Text = "Áp dụng";
+            this.btnApply.UseVisualStyleBackColor = true;
+            // 
+            // pnlBtnL
+            // 
+            this.pnlBtnL.Controls.Add(this.btnExport);
+            this.pnlBtnL.Dock = System.Windows.Forms.DockStyle.Left;
+            this.pnlBtnL.Location = new System.Drawing.Point(0, 0);
+            this.pnlBtnL.Name = "pnlBtnL";
+            this.pnlBtnL.Padding = new System.Windows.Forms.Padding(8, 8, 0, 0);
+            this.pnlBtnL.Size = new System.Drawing.Size(148, 46);
+            this.pnlBtnL.TabIndex = 0;
+            this.pnlBtnL.WrapContents = false;
+            // 
+            // btnExport
+            // 
+            this.btnExport.Location = new System.Drawing.Point(11, 11);
+            this.btnExport.Name = "btnExport";
+            this.btnExport.Size = new System.Drawing.Size(130, 28);
+            this.btnExport.TabIndex = 0;
+            this.btnExport.Text = "Xuất kết quả (KK)";
+            this.btnExport.UseVisualStyleBackColor = true;
             // 
             // grpLocation
             // 
+            this.grpLocation.Controls.Add(this.fldLocation);
             this.grpLocation.Dock = System.Windows.Forms.DockStyle.Top;
+            this.grpLocation.Location = new System.Drawing.Point(0, 0);
+            this.grpLocation.Name = "grpLocation";
             this.grpLocation.Size = new System.Drawing.Size(560, 201);
+            this.grpLocation.TabIndex = 1;
             this.grpLocation.TabStop = false;
             this.grpLocation.Text = "Quan hệ không gian";
-            this.grpLocation.TabIndex = 1;
-            this.grpLocation.Controls.Add(this.fldLocation);
             // 
             // fldLocation
             // 
-            this.fldLocation.Dock = System.Windows.Forms.DockStyle.Top;
             this.fldLocation.ColumnCount = 2;
             this.fldLocation.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 130F));
             this.fldLocation.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.fldLocation.Padding = new System.Windows.Forms.Padding(10, 8, 10, 8);
-            this.fldLocation.RowCount = 5;
-            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
-            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
-            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
-            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
-            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
-            this.fldLocation.Size = new System.Drawing.Size(400, 171);
-            this.fldLocation.TabIndex = 0;
             this.fldLocation.Controls.Add(this.lbl_cboTarget, 0, 0);
             this.fldLocation.Controls.Add(this.cboTarget, 1, 0);
             this.fldLocation.Controls.Add(this.lbl_cboRelation, 0, 1);
@@ -147,14 +150,28 @@ namespace FloodProject.Forms
             this.fldLocation.Controls.Add(this.numD, 1, 3);
             this.fldLocation.Controls.Add(this.lbl_cboMode, 0, 4);
             this.fldLocation.Controls.Add(this.cboMode, 1, 4);
+            this.fldLocation.Dock = System.Windows.Forms.DockStyle.Top;
+            this.fldLocation.Location = new System.Drawing.Point(3, 19);
+            this.fldLocation.Name = "fldLocation";
+            this.fldLocation.Padding = new System.Windows.Forms.Padding(10, 8, 10, 8);
+            this.fldLocation.RowCount = 5;
+            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
+            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
+            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
+            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
+            this.fldLocation.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 31F));
+            this.fldLocation.Size = new System.Drawing.Size(554, 171);
+            this.fldLocation.TabIndex = 0;
             // 
             // lbl_cboTarget
             // 
-            this.lbl_cboTarget.AutoSize = true;
             this.lbl_cboTarget.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lbl_cboTarget.Size = new System.Drawing.Size(40, 15);
-            this.lbl_cboTarget.Text = "Lớp đích *";
+            this.lbl_cboTarget.AutoSize = true;
+            this.lbl_cboTarget.Location = new System.Drawing.Point(13, 16);
+            this.lbl_cboTarget.Name = "lbl_cboTarget";
+            this.lbl_cboTarget.Size = new System.Drawing.Size(61, 15);
             this.lbl_cboTarget.TabIndex = 0;
+            this.lbl_cboTarget.Text = "Lớp đích *";
             // 
             // cboTarget
             // 
@@ -165,17 +182,20 @@ namespace FloodProject.Forms
             "DanCu",
             "GiaoThong",
             "CoSoHienCo"});
-            this.cboTarget.SelectedIndex = 0;
-            this.cboTarget.Size = new System.Drawing.Size(121, 23);
+            this.cboTarget.Location = new System.Drawing.Point(143, 13);
+            this.cboTarget.Name = "cboTarget";
+            this.cboTarget.Size = new System.Drawing.Size(398, 23);
             this.cboTarget.TabIndex = 1;
             // 
             // lbl_cboRelation
             // 
-            this.lbl_cboRelation.AutoSize = true;
             this.lbl_cboRelation.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lbl_cboRelation.Size = new System.Drawing.Size(40, 15);
-            this.lbl_cboRelation.Text = "Quan hệ *";
+            this.lbl_cboRelation.AutoSize = true;
+            this.lbl_cboRelation.Location = new System.Drawing.Point(13, 47);
+            this.lbl_cboRelation.Name = "lbl_cboRelation";
+            this.lbl_cboRelation.Size = new System.Drawing.Size(60, 15);
             this.lbl_cboRelation.TabIndex = 2;
+            this.lbl_cboRelation.Text = "Quan hệ *";
             // 
             // cboRelation
             // 
@@ -188,17 +208,20 @@ namespace FloodProject.Forms
             "Chứa",
             "Tiếp giáp",
             "Trong khoảng cách"});
-            this.cboRelation.SelectedIndex = 4;
-            this.cboRelation.Size = new System.Drawing.Size(121, 23);
+            this.cboRelation.Location = new System.Drawing.Point(143, 44);
+            this.cboRelation.Name = "cboRelation";
+            this.cboRelation.Size = new System.Drawing.Size(398, 23);
             this.cboRelation.TabIndex = 3;
             // 
             // lbl_cboSource
             // 
-            this.lbl_cboSource.AutoSize = true;
             this.lbl_cboSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lbl_cboSource.Size = new System.Drawing.Size(40, 15);
-            this.lbl_cboSource.Text = "Lớp nguồn *";
+            this.lbl_cboSource.AutoSize = true;
+            this.lbl_cboSource.Location = new System.Drawing.Point(13, 78);
+            this.lbl_cboSource.Name = "lbl_cboSource";
+            this.lbl_cboSource.Size = new System.Drawing.Size(73, 15);
             this.lbl_cboSource.TabIndex = 4;
+            this.lbl_cboSource.Text = "Lớp nguồn *";
             // 
             // cboSource
             // 
@@ -209,36 +232,50 @@ namespace FloodProject.Forms
             "VungNgapLichSu",
             "ThuyHe",
             "RanhGioiNghienCuu"});
-            this.cboSource.SelectedIndex = 0;
-            this.cboSource.Size = new System.Drawing.Size(121, 23);
+            this.cboSource.Location = new System.Drawing.Point(143, 75);
+            this.cboSource.Name = "cboSource";
+            this.cboSource.Size = new System.Drawing.Size(398, 23);
             this.cboSource.TabIndex = 5;
             // 
             // lbl_numD
             // 
-            this.lbl_numD.AutoSize = true;
             this.lbl_numD.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lbl_numD.Size = new System.Drawing.Size(40, 15);
-            this.lbl_numD.Text = "Khoảng cách d (m) *";
+            this.lbl_numD.AutoSize = true;
+            this.lbl_numD.Location = new System.Drawing.Point(13, 109);
+            this.lbl_numD.Name = "lbl_numD";
+            this.lbl_numD.Size = new System.Drawing.Size(116, 15);
             this.lbl_numD.TabIndex = 6;
+            this.lbl_numD.Text = "Khoảng cách d (m) *";
             // 
             // numD
             // 
             this.numD.Anchor = System.Windows.Forms.AnchorStyles.Left;
             this.numD.DecimalPlaces = 1;
-            this.numD.Maximum = new decimal(new int[] {1000000, 0, 0, 0});
-            this.numD.Minimum = new decimal(new int[] {0, 0, 0, 0});
+            this.numD.Location = new System.Drawing.Point(143, 105);
+            this.numD.Maximum = new decimal(new int[] {
+            1000000,
+            0,
+            0,
+            0});
+            this.numD.Name = "numD";
             this.numD.Size = new System.Drawing.Size(120, 23);
-            this.numD.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
-            this.numD.Value = new decimal(new int[] {1000, 0, 0, 0});
             this.numD.TabIndex = 7;
+            this.numD.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.numD.Value = new decimal(new int[] {
+            1000,
+            0,
+            0,
+            0});
             // 
             // lbl_cboMode
             // 
-            this.lbl_cboMode.AutoSize = true;
             this.lbl_cboMode.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lbl_cboMode.Size = new System.Drawing.Size(40, 15);
-            this.lbl_cboMode.Text = "Chế độ chọn *";
+            this.lbl_cboMode.AutoSize = true;
+            this.lbl_cboMode.Location = new System.Drawing.Point(13, 140);
+            this.lbl_cboMode.Name = "lbl_cboMode";
+            this.lbl_cboMode.Size = new System.Drawing.Size(83, 15);
             this.lbl_cboMode.TabIndex = 8;
+            this.lbl_cboMode.Text = "Chế độ chọn *";
             // 
             // cboMode
             // 
@@ -250,99 +287,104 @@ namespace FloodProject.Forms
             "Thêm vào tập chọn",
             "Bớt khỏi tập chọn",
             "Chọn trong tập đang chọn"});
-            this.cboMode.SelectedIndex = 0;
-            this.cboMode.Size = new System.Drawing.Size(121, 23);
+            this.cboMode.Location = new System.Drawing.Point(143, 137);
+            this.cboMode.Name = "cboMode";
+            this.cboMode.Size = new System.Drawing.Size(398, 23);
             this.cboMode.TabIndex = 9;
             // 
             // grpAttributes
             // 
+            this.grpAttributes.Controls.Add(this.pnlProps);
             this.grpAttributes.Dock = System.Windows.Forms.DockStyle.Top;
+            this.grpAttributes.Location = new System.Drawing.Point(0, 201);
+            this.grpAttributes.Name = "grpAttributes";
             this.grpAttributes.Size = new System.Drawing.Size(560, 110);
+            this.grpAttributes.TabIndex = 2;
             this.grpAttributes.TabStop = false;
             this.grpAttributes.Text = "Điều kiện thuộc tính (chế độ Kết hợp)";
-            this.grpAttributes.TabIndex = 2;
-            this.grpAttributes.Controls.Add(this.pnlProps);
             // 
             // pnlProps
             // 
-            this.pnlProps.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlProps.Padding = new System.Windows.Forms.Padding(8, 4, 8, 4);
-            this.pnlProps.Size = new System.Drawing.Size(560, 393);
-            this.pnlProps.TabIndex = 0;
             this.pnlProps.Controls.Add(this.txtExpression);
             this.pnlProps.Controls.Add(this.btnBuildExpression);
-            // 
-            // btnBuildExpression
-            // 
-            this.btnBuildExpression.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.btnBuildExpression.Size = new System.Drawing.Size(160, 28);
-            this.btnBuildExpression.Text = "Trình tạo biểu thức…";
-            this.btnBuildExpression.UseVisualStyleBackColor = true;
-            this.btnBuildExpression.TabIndex = 0;
+            this.pnlProps.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlProps.Location = new System.Drawing.Point(3, 19);
+            this.pnlProps.Name = "pnlProps";
+            this.pnlProps.Padding = new System.Windows.Forms.Padding(8, 4, 8, 4);
+            this.pnlProps.Size = new System.Drawing.Size(554, 88);
+            this.pnlProps.TabIndex = 0;
             // 
             // txtExpression
             // 
             this.txtExpression.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtExpression.Location = new System.Drawing.Point(8, 4);
             this.txtExpression.Multiline = true;
+            this.txtExpression.Name = "txtExpression";
             this.txtExpression.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txtExpression.Size = new System.Drawing.Size(100, 23);
-            this.txtExpression.Text = "SoHo > 100";
+            this.txtExpression.Size = new System.Drawing.Size(538, 52);
             this.txtExpression.TabIndex = 1;
+            this.txtExpression.Text = "SoHo > 100";
+            // 
+            // btnBuildExpression
+            // 
+            this.btnBuildExpression.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.btnBuildExpression.Location = new System.Drawing.Point(8, 56);
+            this.btnBuildExpression.Name = "btnBuildExpression";
+            this.btnBuildExpression.Size = new System.Drawing.Size(538, 28);
+            this.btnBuildExpression.TabIndex = 0;
+            this.btnBuildExpression.Text = "Trình tạo biểu thức…";
+            this.btnBuildExpression.UseVisualStyleBackColor = true;
             // 
             // pnlResult
             // 
+            this.pnlResult.Controls.Add(this.lblResult);
             this.pnlResult.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlResult.Location = new System.Drawing.Point(0, 311);
+            this.pnlResult.Name = "pnlResult";
             this.pnlResult.Padding = new System.Windows.Forms.Padding(10, 0, 8, 0);
             this.pnlResult.Size = new System.Drawing.Size(560, 36);
             this.pnlResult.TabIndex = 3;
-            this.pnlResult.Controls.Add(this.lblResult);
             // 
             // lblResult
             // 
-            this.lblResult.AutoSize = false;
             this.lblResult.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lblResult.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblResult.ForeColor = System.Drawing.Color.FromArgb(46, 125, 50);
-            this.lblResult.Size = new System.Drawing.Size(560, 393);
-            this.lblResult.Text = "Kết quả: 37 đối tượng DanCu cách VungNgapLichSu ≤ 1.000 m và SoHo > 100";
+            this.lblResult.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(46)))), ((int)(((byte)(125)))), ((int)(((byte)(50)))));
+            this.lblResult.Location = new System.Drawing.Point(10, 0);
+            this.lblResult.Name = "lblResult";
+            this.lblResult.Size = new System.Drawing.Size(542, 36);
             this.lblResult.TabIndex = 0;
+            this.lblResult.Text = "Kết quả: 37 đối tượng DanCu cách VungNgapLichSu ≤ 1.000 m và SoHo > 100";
+            this.lblResult.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // FrmSpatialQuery
             // 
+            this.AcceptButton = this.btnApply;
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.CancelButton = this.btnClose;
             this.ClientSize = new System.Drawing.Size(560, 393);
             this.Controls.Add(this.pnlResult);
             this.Controls.Add(this.grpAttributes);
             this.Controls.Add(this.grpLocation);
             this.Controls.Add(this.pnlBtn);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.AcceptButton = this.btnApply;
-            this.CancelButton = this.btnClose;
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.SizableToolWindow;
+            this.Name = "FrmSpatialQuery";
             this.ShowInTaskbar = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Name = "FrmSpatialQuery";
             this.Text = "Truy vấn theo vị trí";
             this.pnlBtn.ResumeLayout(false);
-            this.pnlBtn.PerformLayout();
-            this.pnlBtnL.ResumeLayout(false);
-            this.pnlBtnL.PerformLayout();
             this.pnlBtnR.ResumeLayout(false);
-            this.pnlBtnR.PerformLayout();
+            this.pnlBtnL.ResumeLayout(false);
             this.grpLocation.ResumeLayout(false);
-            this.grpLocation.PerformLayout();
             this.fldLocation.ResumeLayout(false);
             this.fldLocation.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numD)).EndInit();
             this.grpAttributes.ResumeLayout(false);
-            this.grpAttributes.PerformLayout();
             this.pnlProps.ResumeLayout(false);
             this.pnlProps.PerformLayout();
             this.pnlResult.ResumeLayout(false);
-            this.pnlResult.PerformLayout();
             this.ResumeLayout(false);
-            this.PerformLayout();
 
         }
 

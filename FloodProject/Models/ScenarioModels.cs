@@ -245,6 +245,12 @@ namespace FloodProject.Models
         public bool NeedsWeightRecalc { get; set; }
         public DateTime? SavedAt { get; set; }
 
+        /// <summary>Tên lớp ràng buộc tổng hợp RB_TongHop_&lt;KB&gt; đã tạo ở UC13.3.</summary>
+        public string CompositeConstraintRasterName { get; set; } = string.Empty;
+
+        /// <summary>Đường dẫn đầy đủ đến lớp ràng buộc tổng hợp đã tạo ở UC13.3.</summary>
+        public string CompositeConstraintRasterPath { get; set; } = string.Empty;
+
         public string DisplayTitle
         {
             get

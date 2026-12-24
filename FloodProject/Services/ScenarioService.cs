@@ -64,6 +64,12 @@ namespace FloodProject.Services
         [XmlElement("ngayLuu")]
         public string SavedAt { get; set; }
 
+        [XmlElement("tenLopRangBuocTongHop")]
+        public string CompositeConstraintRasterName { get; set; }
+
+        [XmlElement("duongDanRangBuocTongHop")]
+        public string CompositeConstraintRasterPath { get; set; }
+
         [XmlElement("moiTruong")]
         public EnvironmentXmlDto Environment { get; set; }
 
@@ -770,6 +776,8 @@ namespace FloodProject.Services
                 { "trangThai", scenario.Status.ToString() },
                 { "canTinhLaiTrongSo", scenario.NeedsWeightRecalc },
                 { "ngayLuu", scenario.SavedAt.HasValue ? scenario.SavedAt.Value.ToString("o", CultureInfo.InvariantCulture) : null },
+                { "tenLopRangBuocTongHop", string.IsNullOrEmpty(scenario.CompositeConstraintRasterName) ? null : scenario.CompositeConstraintRasterName },
+                { "duongDanRangBuocTongHop", string.IsNullOrEmpty(scenario.CompositeConstraintRasterPath) ? null : scenario.CompositeConstraintRasterPath },
                 {
                     "moiTruong", new Dictionary<string, object>
                     {
@@ -806,7 +814,9 @@ namespace FloodProject.Services
             {
                 Code = ReadString(root, "maKichBan"),
                 Name = ReadString(root, "tenKichBan"),
-                NeedsWeightRecalc = ReadBool(root, "canTinhLaiTrongSo", false)
+                NeedsWeightRecalc = ReadBool(root, "canTinhLaiTrongSo", false),
+                CompositeConstraintRasterName = ReadString(root, "tenLopRangBuocTongHop"),
+                CompositeConstraintRasterPath = ReadString(root, "duongDanRangBuocTongHop")
             };
 
             string statusText = ReadString(root, "trangThai");
@@ -983,6 +993,8 @@ namespace FloodProject.Services
                 Status = scenario.Status.ToString(),
                 NeedsWeightRecalc = scenario.NeedsWeightRecalc,
                 SavedAt = scenario.SavedAt.HasValue ? scenario.SavedAt.Value.ToString("o", CultureInfo.InvariantCulture) : null,
+                CompositeConstraintRasterName = string.IsNullOrEmpty(scenario.CompositeConstraintRasterName) ? null : scenario.CompositeConstraintRasterName,
+                CompositeConstraintRasterPath = string.IsNullOrEmpty(scenario.CompositeConstraintRasterPath) ? null : scenario.CompositeConstraintRasterPath,
                 Environment = new EnvironmentXmlDto
                 {
                     ExtentLayer = env.ExtentLayer ?? string.Empty,
@@ -1067,7 +1079,9 @@ namespace FloodProject.Services
             {
                 Code = dto.Code ?? string.Empty,
                 Name = dto.Name ?? string.Empty,
-                NeedsWeightRecalc = dto.NeedsWeightRecalc
+                NeedsWeightRecalc = dto.NeedsWeightRecalc,
+                CompositeConstraintRasterName = dto.CompositeConstraintRasterName ?? string.Empty,
+                CompositeConstraintRasterPath = dto.CompositeConstraintRasterPath ?? string.Empty
             };
 
             ScenarioStatus status;

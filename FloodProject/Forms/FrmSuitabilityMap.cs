@@ -37,11 +37,16 @@ namespace FloodProject.Forms
 
             this.ucCreateCriterionLayer.BindSession(_session, _refreshMapCallback);
             this.ucStandardize.BindSession(_session, _refreshMapCallback);
+            this.ucConstraints.BindSession(_session, _refreshMapCallback);
             this.tabSteps.SelectedIndexChanged += (s, e) =>
             {
                 if (this.tabSteps.SelectedTab == this.tpStandard && !this.ucStandardize.IsRunning)
                 {
                     this.ucStandardize.RefreshView();
+                }
+                else if (this.tabSteps.SelectedTab == this.tpConstraints && !this.ucConstraints.IsRunning)
+                {
+                    this.ucConstraints.RefreshView();
                 }
             };
             RefreshScenarioHeader();
@@ -67,10 +72,11 @@ namespace FloodProject.Forms
         {
             if (this.IsDisposed) return;
             RefreshScenarioHeader();
-            if (!this.ucCreateCriterionLayer.IsRunning && !this.ucStandardize.IsRunning)
+            if (!this.ucCreateCriterionLayer.IsRunning && !this.ucStandardize.IsRunning && !this.ucConstraints.IsRunning)
             {
                 this.ucCreateCriterionLayer.RefreshView();
                 this.ucStandardize.RefreshView();
+                this.ucConstraints.RefreshView();
             }
         }
 
@@ -100,7 +106,7 @@ namespace FloodProject.Forms
 
         private void OpenWeightsDialog()
         {
-            if (this.ucCreateCriterionLayer.IsRunning || this.ucStandardize.IsRunning) return;
+            if (this.ucCreateCriterionLayer.IsRunning || this.ucStandardize.IsRunning || this.ucConstraints.IsRunning) return;
 
             if (_session.CurrentScenario.FactorCount < 2)
             {
@@ -119,10 +125,17 @@ namespace FloodProject.Forms
             RefreshScenarioHeader();
             this.ucCreateCriterionLayer.RefreshView();
             this.ucStandardize.RefreshView();
+            this.ucConstraints.RefreshView();
         }
 
         private void FrmSuitabilityMap_FormClosing(object sender, FormClosingEventArgs e)
         {
+            if (this.ucConstraints.IsRunning)
+            {
+                MessageHelper.Warn(this, "Đang tạo lớp ràng buộc tổng hợp. Vui lòng chờ hoàn tất trước khi đóng.", "Đang xử lý");
+                e.Cancel = true;
+                return;
+            }
             if (this.ucStandardize.IsRunning)
             {
                 MessageHelper.Warn(this, "Đang chạy chuẩn hóa tiêu chí. Vui lòng chờ hoàn tất trước khi đóng.", "Đang xử lý");

@@ -310,6 +310,22 @@ namespace FloodProject.Services
             }
         }
 
+        /// <summary>
+        /// Xóa sạch raster đích cùng mọi bảng phụ/bảng mồ côi (ghost table, fras_ras_*, fras_aux_*, ...)
+        /// trong File Geodatabase để tránh lỗi ERROR 999999 "The table already exists" khi ghi đè.
+        /// </summary>
+        public static void DeleteRasterAndOrphans(Geoprocessor gp, string gdbPath, string datasetName)
+        {
+            if (gp == null || string.IsNullOrWhiteSpace(gdbPath) || string.IsNullOrWhiteSpace(datasetName)) return;
+
+            string[] prefixes = { "", "fras_ras_", "fras_aux_", "fras_bnd_", "fras_blk_", "VAT_" };
+            foreach (string prefix in prefixes)
+            {
+                string fullPath = Path.Combine(gdbPath, prefix + datasetName);
+                TryDeleteDataset(gp, fullPath);
+            }
+        }
+
         public static long GetFeatureCountSafe(Geoprocessor gp, string layerOrPath, IFeatureClass directFeatureClass = null)
         {
             if (directFeatureClass != null)
@@ -471,10 +487,15 @@ namespace FloodProject.Services
                 return "Không tìm thấy dữ liệu đầu vào để chạy công cụ: " + TrimGpDetail(combined);
             }
 
+            if (combined.IndexOf("table already exists", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "Trong GDB kết quả còn bảng raster cũ/bảng mồ côi trùng tên (đã thử dọn tự động; hãy chạy lại hoặc nén/dọn GDB): " + TrimGpDetail(combined);
+            }
+
             if (combined.IndexOf("000258", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 combined.IndexOf("already exists", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return "Lớp đầu ra đã tồn tại và đang bị khóa (hãy đóng bảng thuộc tính/bỏ chọn lớp đang dùng): " + TrimGpDetail(combined);
+                return "Lớp đầu ra đã tồn tại và không thể ghi đè: " + TrimGpDetail(combined);
             }
 
             if (combined.IndexOf("010092", StringComparison.OrdinalIgnoreCase) >= 0 ||
