@@ -1,18 +1,131 @@
 using System;
 using System.Drawing;
+using System.Globalization;
 using System.Windows.Forms;
+using FloodProject.Models;
+using FloodProject.Services;
+using FloodProject.Utils;
 
 namespace FloodProject.Forms
 {
+    /// <summary>
+    /// Trình hướng dẫn xây dựng bản đồ thích nghi gồm 4 tab (UC13):
+    /// Tab 1 (UC13.1) đã triển khai thật; các tab 2–4 sẽ triển khai ở các bước tiếp theo.
+    /// </summary>
     public partial class FrmSuitabilityMap : Form
     {
+        private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
+
+        private readonly AnalysisSession _session;
+        private readonly Action _refreshMapCallback;
+
         public FrmSuitabilityMap()
+            : this(AnalysisSession.Instance, null)
         {
-            InitializeComponent();
-            DemoInit();
         }
 
-        // Dữ liệu mẫu và điều hướng minh họa nằm ở FrmSuitabilityMap.Demo.cs (xóa tệp đó khi cài đặt chức năng thật).
-        partial void DemoInit();
+        public FrmSuitabilityMap(AnalysisSession session, Action refreshMapCallback = null)
+        {
+            InitializeComponent();
+            _session = session ?? AnalysisSession.Instance;
+            _refreshMapCallback = refreshMapCallback;
+
+            this.btnWeights.Click += (s, e) => OpenWeightsDialog();
+            this.FormClosing += FrmSuitabilityMap_FormClosing;
+            _session.ScenarioChanged += Session_ScenarioChanged;
+            this.FormClosed += (s, e) => _session.ScenarioChanged -= Session_ScenarioChanged;
+
+            this.ucCreateCriterionLayer.BindSession(_session, _refreshMapCallback);
+            RefreshScenarioHeader();
+        }
+
+        public static FrmSuitabilityMap Create(int tab)
+        {
+            var f = new FrmSuitabilityMap();
+            if (tab >= 0 && tab < f.tabSteps.TabCount)
+            {
+                f.tabSteps.SelectedIndex = tab;
+            }
+            return f;
+        }
+
+        internal void SetBusyState(bool isBusy)
+        {
+            this.btnWeights.Enabled = !isBusy;
+            this.btnClose.Enabled = !isBusy;
+        }
+
+        private void Session_ScenarioChanged(object sender, EventArgs e)
+        {
+            if (this.IsDisposed) return;
+            RefreshScenarioHeader();
+            if (!this.ucCreateCriterionLayer.IsRunning)
+            {
+                this.ucCreateCriterionLayer.RefreshView();
+            }
+        }
+
+        private void RefreshScenarioHeader()
+        {
+            Scenario scenario = _session.CurrentScenario;
+            AnalysisEnvironment env = scenario.Environment ?? AnalysisEnvironment.CreateDefault();
+
+            bool isWeightWarning;
+            string weightText = ScenarioService.FormatWeightSummary(scenario, out isWeightWarning);
+
+            this.lblScenario.Text = string.Format(
+                ViCulture,
+                "Kịch bản: {0}   ·   Môi trường: {1}, {2:0.#} m, {3}   ·   Trọng số: {4}",
+                scenario.DisplayTitle,
+                string.IsNullOrWhiteSpace(env.ExtentLayer) ? "—" : env.ExtentLayer,
+                env.CellSizeMeters,
+                string.IsNullOrWhiteSpace(env.CoordinateSystemCode) ? "—" : env.CoordinateSystemCode,
+                weightText);
+
+            string reason;
+            bool ready = SuitabilityMapService.AreWeightsReady(scenario, out reason);
+            this.lblScenario.ForeColor = (ready && !isWeightWarning)
+                ? Color.FromArgb(31, 78, 121)
+                : Color.DarkRed;
+        }
+
+        private void OpenWeightsDialog()
+        {
+            if (this.ucCreateCriterionLayer.IsRunning) return;
+
+            if (_session.CurrentScenario.FactorCount < 2)
+            {
+                MessageHelper.Warn(
+                    this,
+                    "Kịch bản hiện tại cần có ít nhất 2 tiêu chí loại nhân tố để xác định trọng số AHP (UC12).",
+                    "Chưa đủ tiêu chí nhân tố");
+                return;
+            }
+
+            using (var form = new FrmAhpWeights(_session))
+            {
+                form.ShowDialog(this);
+            }
+
+            RefreshScenarioHeader();
+            this.ucCreateCriterionLayer.RefreshView();
+        }
+
+        private void FrmSuitabilityMap_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (this.ucCreateCriterionLayer.IsRunning)
+            {
+                bool stop = MessageHelper.Ask(
+                    this,
+                    "Đang chạy tạo lớp tiêu chí. Bạn có muốn dừng sau bước hiện tại không?",
+                    "Đang xử lý",
+                    MessageBoxButtons.YesNo) == DialogResult.Yes;
+                if (stop)
+                {
+                    this.ucCreateCriterionLayer.RequestCancel();
+                }
+                e.Cancel = true;
+            }
+        }
     }
 }

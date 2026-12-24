@@ -111,6 +111,12 @@ namespace FloodProject.Models
         public List<DiscreteValueMapping> DiscreteMappings { get; set; } = new List<DiscreteValueMapping>();
         public double? Weight { get; set; }
 
+        /// <summary>Tên lớp raster tiêu chí đã tạo ở UC13.1 (tên dataset trong GDB kết quả hoặc lớp gốc).</summary>
+        public string RasterLayerName { get; set; } = string.Empty;
+
+        /// <summary>Đường dẫn đầy đủ đến raster tiêu chí đã tạo ở UC13.1 (nếu có).</summary>
+        public string RasterLayerPath { get; set; } = string.Empty;
+
         public string TypeDisplay
         {
             get { return this.Type == CriterionType.NhanTo ? "Nhân tố" : "Ràng buộc"; }
@@ -160,7 +166,9 @@ namespace FloodProject.Models
                 DiscreteMappings = (this.DiscreteMappings ?? new List<DiscreteValueMapping>())
                     .Select(d => d.Clone())
                     .ToList(),
-                Weight = this.Weight
+                Weight = this.Weight,
+                RasterLayerName = this.RasterLayerName,
+                RasterLayerPath = this.RasterLayerPath
             };
         }
     }
@@ -279,6 +287,23 @@ namespace FloodProject.Models
             if (!affectsFactorSet && updated.Type == CriterionType.NhanTo)
             {
                 updated.Weight = previous.Weight;
+            }
+
+            bool sourceChanged =
+                previous.Type != updated.Type ||
+                !string.Equals(previous.SourceLayer, updated.SourceLayer, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(previous.FilterClause ?? string.Empty, updated.FilterClause ?? string.Empty, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(previous.ValueField ?? string.Empty, updated.ValueField ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+            if (!sourceChanged && string.IsNullOrEmpty(updated.RasterLayerName))
+            {
+                updated.RasterLayerName = previous.RasterLayerName;
+                updated.RasterLayerPath = previous.RasterLayerPath;
+            }
+            else if (sourceChanged)
+            {
+                updated.RasterLayerName = string.Empty;
+                updated.RasterLayerPath = string.Empty;
             }
 
             this.Criteria[index] = updated;

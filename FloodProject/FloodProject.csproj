@@ -43,6 +43,12 @@
     <Reference Include="ESRI.ArcGIS.Controls, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </Reference>
+    <Reference Include="ESRI.ArcGIS.ConversionTools, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.DataManagementTools, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
     <Reference Include="ESRI.ArcGIS.DataSourcesFile, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </Reference>
@@ -61,10 +67,19 @@
     <Reference Include="ESRI.ArcGIS.Geometry, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </Reference>
+    <Reference Include="ESRI.ArcGIS.Geoprocessing, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.Geoprocessor, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
     <Reference Include="ESRI.ArcGIS.GlobeCore, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </Reference>
     <Reference Include="ESRI.ArcGIS.Output, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="ESRI.ArcGIS.SpatialAnalystTools, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </Reference>
     <Reference Include="ESRI.ArcGIS.System, Version=10.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86">
@@ -129,6 +144,10 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmMain.Analysis.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="FrmMain.Editing.cs">
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
@@ -138,7 +157,10 @@
     <Compile Include="Services\AhpService.cs" />
     <Compile Include="Services\AnalysisEnvironmentService.cs" />
     <Compile Include="Services\CriteriaValidationService.cs" />
+    <Compile Include="Services\GeoprocessorHelper.cs" />
     <Compile Include="Services\ScenarioService.cs" />
+    <Compile Include="Services\SuitabilityMapService.cs" />
+    <Compile Include="Services\WorkspaceHelper.cs" />
     <Compile Include="Services\AttributeEditService.cs" />
     <Compile Include="Services\AttributeTableService.cs" />
     <Compile Include="Services\DrawGraphicsService.cs" />
@@ -562,10 +584,6 @@
     <Compile Include="Forms\UcCreateCriterionLayer.Designer.cs">
       <DependentUpon>UcCreateCriterionLayer.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\UcCreateCriterionLayer.Demo.cs">
-      <DependentUpon>UcCreateCriterionLayer.cs</DependentUpon>
-      <SubType>UserControl</SubType>
-    </Compile>
     <Compile Include="Forms\UcStandardize.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -601,10 +619,6 @@
     </Compile>
     <Compile Include="Forms\FrmSuitabilityMap.Designer.cs">
       <DependentUpon>FrmSuitabilityMap.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmSuitabilityMap.Demo.cs">
-      <DependentUpon>FrmSuitabilityMap.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmOptionSelection.cs">
       <SubType>Form</SubType>

@@ -11,6 +11,10 @@ namespace FloodProject
     public static class LicenseInitializer
     {
         private static AoInitialize _init;
+        private static bool _checkedOutSpatialAnalystByUs;
+
+        /// <summary>True nếu giấy phép Spatial Analyst đã được cấp thành công khi khởi động.</summary>
+        public static bool SpatialAnalystCheckedOut { get; private set; }
 
         public static bool TryInit(out string error)
         {
@@ -46,11 +50,22 @@ namespace FloodProject
                     error = "Không có giấy phép ArcGIS khả dụng (Engine/Basic/Standard/Advanced).";
                     return false;
                 }
-                // Spatial Analyst: chỉ cần cho phần phân tích; thiếu thì vẫn mở được giao diện.
-                if (_init.IsExtensionCodeAvailable(_init.InitializedProduct(), esriLicenseExtensionCode.esriLicenseExtensionCodeSpatialAnalyst)
+                // Spatial Analyst: kiểm tra cả trạng thái IsExtensionCheckedOut (một số máy/bản quyền
+                // trả về NotInitialized từ CheckOutExtension dù extension đã ở trạng thái kích hoạt).
+                SpatialAnalystCheckedOut = false;
+                _checkedOutSpatialAnalystByUs = false;
+                if (_init.IsExtensionCheckedOut(esriLicenseExtensionCode.esriLicenseExtensionCodeSpatialAnalyst))
+                {
+                    SpatialAnalystCheckedOut = true;
+                }
+                else if (_init.IsExtensionCodeAvailable(_init.InitializedProduct(), esriLicenseExtensionCode.esriLicenseExtensionCodeSpatialAnalyst)
                     == esriLicenseStatus.esriLicenseAvailable)
                 {
-                    _init.CheckOutExtension(esriLicenseExtensionCode.esriLicenseExtensionCodeSpatialAnalyst);
+                    esriLicenseStatus extStatus = _init.CheckOutExtension(esriLicenseExtensionCode.esriLicenseExtensionCodeSpatialAnalyst);
+                    _checkedOutSpatialAnalystByUs = extStatus == esriLicenseStatus.esriLicenseCheckedOut;
+                    SpatialAnalystCheckedOut =
+                        _checkedOutSpatialAnalystByUs ||
+                        _init.IsExtensionCheckedOut(esriLicenseExtensionCode.esriLicenseExtensionCodeSpatialAnalyst);
                 }
                 return true;
             }
@@ -66,7 +81,12 @@ namespace FloodProject
             if (_init == null) return;
             try
             {
-                _init.CheckInExtension(esriLicenseExtensionCode.esriLicenseExtensionCodeSpatialAnalyst);
+                if (_checkedOutSpatialAnalystByUs)
+                {
+                    _init.CheckInExtension(esriLicenseExtensionCode.esriLicenseExtensionCodeSpatialAnalyst);
+                    _checkedOutSpatialAnalystByUs = false;
+                }
+                SpatialAnalystCheckedOut = false;
                 _init.Shutdown();
             }
             catch
