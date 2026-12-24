@@ -12,9 +12,9 @@ using FloodProject.Utils;
 namespace FloodProject.Forms
 {
     /// <summary>
-    /// Cửa sổ xem bảng thuộc tính theo trang (NT-13) và liên kết hai chiều Bảng – Bản đồ (NT-14)
-    /// cho lớp vector (UC05.1). Các chức năng quản lý trường (UC05.2), chỉnh sửa (UC05.3) và xuất bảng (UC07)
-    /// sẽ được kích hoạt ở các bước tiếp theo.
+    /// Cửa sổ xem bảng thuộc tính theo trang (NT-13), liên kết hai chiều Bảng – Bản đồ (NT-14)
+    /// cho lớp vector (UC05.1) và quản lý trường thuộc tính / tính hình học (UC05.2 / NT-15).
+    /// Các chức năng chỉnh sửa (UC05.3) và xuất bảng (UC07) sẽ được kích hoạt ở các bước tiếp theo.
     /// </summary>
     public partial class FrmAttributeTable : Form
     {
@@ -27,6 +27,7 @@ namespace FloodProject.Forms
 
         private AttributeTableMetadata _metadata;
         private Label _lblEmptyOverlay;
+        private string _selectedColumnName;
         private int _pageSize = 1000;
         private int _currentPageIndex;
         private int _totalPages = 1;
@@ -163,7 +164,7 @@ namespace FloodProject.Forms
 
         private void ConfigureGridAndControls()
         {
-            // Trong UC05.1 bảng chỉ đọc; chỉnh sửa thuộc tính và quản lý trường thuộc UC05.2 / UC05.3.
+            // Trong UC05.1/UC05.2 ô dữ liệu chỉ đọc; chỉnh sửa ô thuộc tính thuộc UC05.3.
             this.dgvTable.ReadOnly = true;
             this.dgvTable.MultiSelect = true;
             this.dgvTable.AutoGenerateColumns = false;
@@ -171,12 +172,12 @@ namespace FloodProject.Forms
             this.dgvTable.Columns.Clear();
             this.dgvTable.DataSource = null;
 
-            this.tbAddField.Enabled = false;
+            this.tbAddField.Enabled = true;
             this.tbAddField.ToolTipText = "Thêm trường thuộc tính mới (UC05.2)";
-            this.tbDeleteField.Enabled = false;
+            this.tbDeleteField.Enabled = true;
             this.tbDeleteField.ToolTipText = "Xóa trường đang chọn (UC05.2)";
-            this.tbCalcGeometry.Enabled = false;
-            this.tbCalcGeometry.ToolTipText = "Tính hình học (UC05.2)";
+            this.tbCalcGeometry.Enabled = true;
+            this.tbCalcGeometry.ToolTipText = "Tính diện tích / chiều dài từ hình học (UC05.2)";
             this.tbEditForm.Enabled = false;
             this.tbEditForm.ToolTipText = "Sửa thuộc tính trên Form (UC05.3)";
             this.tbSave.Enabled = false;
@@ -186,7 +187,7 @@ namespace FloodProject.Forms
             this.tbExport.Enabled = false;
             this.tbExport.ToolTipText = "Xuất bảng ra CSV / Excel (UC07)";
 
-            this.slStatus.Text = "Chỉ xem (UC05.1)";
+            this.slStatus.Text = "Sẵn sàng (UC05.1–05.2)";
             this.cboPageSize.SelectedIndex = 1; // 1000 bản ghi / trang
             _pageSize = 1000;
         }
@@ -224,8 +225,13 @@ namespace FloodProject.Forms
             this.tbSelectAll.Click += (s, e) => HandleSelectAll();
             this.tbClearSelection.Click += (s, e) => HandleClearSelection();
             this.tbZoomIn.Click += (s, e) => HandleZoomToSelected();
+            this.tbAddField.Click += (s, e) => HandleAddField();
+            this.tbDeleteField.Click += (s, e) => HandleDeleteField();
+            this.tbCalcGeometry.Click += (s, e) => HandleCalculateGeometry();
 
             this.dgvTable.SelectionChanged += DgvTable_SelectionChanged;
+            this.dgvTable.CurrentCellChanged += DgvTable_CurrentCellChanged;
+            this.dgvTable.ColumnHeaderMouseClick += DgvTable_ColumnHeaderMouseClick;
             this.dgvTable.DataError += (s, e) => { e.ThrowException = false; };
         }
 
@@ -442,11 +448,15 @@ namespace FloodProject.Forms
 
         private void UpdateActionButtonsState(int totalCount)
         {
-            bool hasFeatures = totalCount > 0 && _metadata != null && _metadata.HasOid;
+            bool hasValidMetadata = _metadata != null && _featureLayer != null;
+            bool hasFeatures = totalCount > 0 && hasValidMetadata && _metadata.HasOid;
             this.tbSelectAll.Enabled = hasFeatures;
             this.tbClearSelection.Enabled = hasFeatures && _selectedOidSet.Count > 0;
             this.tbZoomIn.Enabled = hasFeatures && _selectedOidSet.Count > 0;
-            this.chkSelectedOnly.Enabled = _metadata != null && _metadata.HasOid;
+            this.tbAddField.Enabled = hasValidMetadata;
+            this.tbDeleteField.Enabled = hasValidMetadata;
+            this.tbCalcGeometry.Enabled = hasValidMetadata;
+            this.chkSelectedOnly.Enabled = hasValidMetadata && _metadata.HasOid;
         }
 
         private void UpdateLayerSummaryLabel()
@@ -670,6 +680,183 @@ namespace FloodProject.Forms
             finally
             {
                 _isSyncingSelection = false;
+            }
+        }
+
+        private void DgvTable_CurrentCellChanged(object sender, EventArgs e)
+        {
+            if (this.dgvTable.CurrentCell != null && this.dgvTable.CurrentCell.OwningColumn != null)
+            {
+                _selectedColumnName = this.dgvTable.CurrentCell.OwningColumn.Name;
+            }
+        }
+
+        private void DgvTable_ColumnHeaderMouseClick(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.ColumnIndex >= 0 && e.ColumnIndex < this.dgvTable.Columns.Count)
+            {
+                _selectedColumnName = this.dgvTable.Columns[e.ColumnIndex].Name;
+                this.slStatus.Text = "Cột đang chọn: " + this.dgvTable.Columns[e.ColumnIndex].HeaderText;
+            }
+        }
+
+        private void HandleAddField()
+        {
+            if (_featureLayer == null || _metadata == null) return;
+
+            using (var dlg = new FrmAddField(_featureLayer))
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                string addedFieldName = dlg.AddedFieldName;
+                ReloadSchemaAndCurrentPage(focusFieldName: addedFieldName);
+                this.slStatus.Text = "Đã thêm trường: " + addedFieldName;
+            }
+        }
+
+        private void HandleDeleteField()
+        {
+            if (_featureLayer == null || _metadata == null) return;
+
+            string targetColumnName = _selectedColumnName;
+            if (string.IsNullOrWhiteSpace(targetColumnName)
+                && this.dgvTable.CurrentCell != null
+                && this.dgvTable.CurrentCell.OwningColumn != null)
+            {
+                targetColumnName = this.dgvTable.CurrentCell.OwningColumn.Name;
+            }
+
+            if (string.IsNullOrWhiteSpace(targetColumnName))
+            {
+                MessageHelper.Info(this, FieldManagementService.NoFieldSelectedError, "Xóa trường");
+                return;
+            }
+
+            AttributeFieldInfo fieldInfo = _metadata.Fields.FirstOrDefault(
+                f => string.Equals(f.Name, targetColumnName, StringComparison.OrdinalIgnoreCase));
+
+            if (fieldInfo == null)
+            {
+                MessageHelper.Warn(
+                    this,
+                    string.Format(FieldManagementService.FieldNotFoundErrorFormat, targetColumnName),
+                    "Xóa trường");
+                return;
+            }
+
+            if (fieldInfo.IsSystemField)
+            {
+                MessageHelper.Warn(
+                    this,
+                    string.Format(FieldManagementService.SystemFieldDeleteErrorFormat, fieldInfo.Name),
+                    "Xóa trường");
+                return;
+            }
+
+            DialogResult confirm = MessageHelper.Ask(
+                this,
+                "Bạn có chắc muốn xóa trường \"" + fieldInfo.Name + "\"? Thao tác này không thể hoàn tác.",
+                "Xác nhận xóa trường",
+                MessageBoxButtons.YesNo);
+
+            if (confirm != DialogResult.Yes)
+            {
+                return;
+            }
+
+            string errorMessage;
+            if (!FieldManagementService.TryDeleteField(_featureLayer, fieldInfo.Name, out errorMessage))
+            {
+                MessageHelper.Error(this, errorMessage, "Xóa trường");
+                return;
+            }
+
+            _selectedColumnName = null;
+            ReloadSchemaAndCurrentPage(focusFieldName: null);
+            this.slStatus.Text = "Đã xóa trường: " + fieldInfo.Name;
+        }
+
+        private void HandleCalculateGeometry()
+        {
+            if (_featureLayer == null || _metadata == null) return;
+
+            string errorMessage;
+            if (!FieldManagementService.CanCalculateGeometry(_featureLayer, out errorMessage))
+            {
+                MessageHelper.Warn(this, errorMessage, "Tính diện tích / chiều dài");
+                return;
+            }
+
+            List<AttributeFieldInfo> numericFields = FieldManagementService.GetEditableNumericFields(_featureLayer);
+            if (numericFields.Count == 0)
+            {
+                MessageHelper.Warn(this, FieldManagementService.NoEditableNumericFieldError, "Tính diện tích / chiều dài");
+                return;
+            }
+
+            ESRI.ArcGIS.Carto.IMap map = _mapControl != null ? _mapControl.Map : null;
+            using (var dlg = new FrmCalculateGeometry(_featureLayer, map))
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                LoadPage(_currentPageIndex, syncGridSelection: true);
+                ScrollToColumn(dlg.TargetFieldName);
+                this.slStatus.Text = string.Format(
+                    "Đã tính {0} → {1}",
+                    FieldManagementService.GetGeometryCalcLabel(dlg.CalcKind),
+                    dlg.TargetFieldName);
+
+                MessageHelper.Info(this, dlg.SummaryMessage, "Tính diện tích / chiều dài");
+            }
+        }
+
+        private void ReloadSchemaAndCurrentPage(string focusFieldName)
+        {
+            string errorMessage;
+            AttributeTableMetadata updatedMeta;
+            if (!AttributeTableService.TryGetMetadata(_featureLayer, out updatedMeta, out errorMessage))
+            {
+                MessageHelper.Error(this, errorMessage, "Bảng thuộc tính");
+                return;
+            }
+
+            updatedMeta.TotalCount = _metadata.HasOid ? _allOids.Count : updatedMeta.TotalCount;
+            _metadata = updatedMeta;
+
+            this.dgvTable.DataSource = null;
+            BuildGridColumns(_metadata);
+            UpdateLayerSummaryLabel();
+            UpdateActionButtonsState(_metadata.TotalCount);
+
+            LoadPage(_currentPageIndex, syncGridSelection: true);
+            if (!string.IsNullOrEmpty(focusFieldName))
+            {
+                ScrollToColumn(focusFieldName);
+            }
+        }
+
+        private void ScrollToColumn(string columnName)
+        {
+            if (string.IsNullOrEmpty(columnName) || !this.dgvTable.Columns.Contains(columnName))
+            {
+                return;
+            }
+
+            try
+            {
+                DataGridViewColumn col = this.dgvTable.Columns[columnName];
+                _selectedColumnName = col.Name;
+                this.dgvTable.FirstDisplayedScrollingColumnIndex = col.Index;
+            }
+            catch
+            {
+                // bỏ qua nếu lưới chưa hoàn tất layout
             }
         }
 

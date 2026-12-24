@@ -24,6 +24,9 @@ namespace FloodProject.Services
         public esriFieldType FieldType { get; set; }
         public bool IsOid { get; set; }
         public bool IsNumeric { get; set; }
+        public bool IsEditable { get; set; }
+        public bool IsSystemField { get; set; }
+        public int Length { get; set; }
         public Type ColumnType { get; set; }
     }
 
@@ -113,6 +116,9 @@ namespace FloodProject.Services
                             FieldType = field.Type,
                             IsOid = isOid,
                             IsNumeric = VectorSymbologyService.IsNumericFieldType(field.Type),
+                            IsEditable = field.Editable,
+                            IsSystemField = FieldManagementService.IsSystemField(fc, field),
+                            Length = field.Length,
                             ColumnType = MapColumnType(field.Type)
                         });
                     }

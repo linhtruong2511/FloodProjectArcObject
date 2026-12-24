@@ -116,6 +116,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Services\AttributeTableService.cs" />
+    <Compile Include="Services\FieldManagementService.cs" />
     <Compile Include="Services\LayerDataService.cs" />
     <Compile Include="Services\LayerInfoService.cs" />
     <Compile Include="Services\LayerLabelService.cs" />
@@ -381,19 +382,11 @@
     <Compile Include="Forms\FrmAddField.Designer.cs">
       <DependentUpon>FrmAddField.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmAddField.Demo.cs">
-      <DependentUpon>FrmAddField.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmCalculateGeometry.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmCalculateGeometry.Designer.cs">
       <DependentUpon>FrmCalculateGeometry.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmCalculateGeometry.Demo.cs">
-      <DependentUpon>FrmCalculateGeometry.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmEditAttributes.cs">
       <SubType>Form</SubType>
