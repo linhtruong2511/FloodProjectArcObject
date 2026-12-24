@@ -724,6 +724,10 @@ namespace FloodProject.Services
 
                 planItem.Criterion.RasterLayerName = planItem.OutputRasterName;
                 planItem.Criterion.RasterLayerPath = outRasterPath;
+                // Tạo lại lớp gốc -> đánh dấu cần chuẩn hóa lại ở UC13.2
+                planItem.Criterion.StandardizedRasterName = string.Empty;
+                planItem.Criterion.StandardizedRasterPath = string.Empty;
+                planItem.Criterion.StandardizedScale = string.Empty;
 
                 result.OutputRasterPath = outRasterPath;
                 result.ReprojectedCrs = reprojected;

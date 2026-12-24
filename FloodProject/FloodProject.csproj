@@ -159,6 +159,7 @@
     <Compile Include="Services\CriteriaValidationService.cs" />
     <Compile Include="Services\GeoprocessorHelper.cs" />
     <Compile Include="Services\ScenarioService.cs" />
+    <Compile Include="Services\StandardizationService.cs" />
     <Compile Include="Services\SuitabilityMapService.cs" />
     <Compile Include="Services\WorkspaceHelper.cs" />
     <Compile Include="Services\AttributeEditService.cs" />
@@ -589,10 +590,6 @@
     </Compile>
     <Compile Include="Forms\UcStandardize.Designer.cs">
       <DependentUpon>UcStandardize.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\UcStandardize.Demo.cs">
-      <DependentUpon>UcStandardize.cs</DependentUpon>
-      <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Forms\UcConstraints.cs">
       <SubType>UserControl</SubType>

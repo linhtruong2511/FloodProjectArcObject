@@ -117,6 +117,15 @@ namespace FloodProject.Models
         /// <summary>Đường dẫn đầy đủ đến raster tiêu chí đã tạo ở UC13.1 (nếu có).</summary>
         public string RasterLayerPath { get; set; } = string.Empty;
 
+        /// <summary>Tên lớp raster đã chuẩn hóa ở UC13.2 (ví dụ CH_TC01_KB01).</summary>
+        public string StandardizedRasterName { get; set; } = string.Empty;
+
+        /// <summary>Đường dẫn đầy đủ đến raster đã chuẩn hóa ở UC13.2.</summary>
+        public string StandardizedRasterPath { get; set; } = string.Empty;
+
+        /// <summary>Thang điểm đã chuẩn hóa ("1-5" hoặc "0-1").</summary>
+        public string StandardizedScale { get; set; } = string.Empty;
+
         public string TypeDisplay
         {
             get { return this.Type == CriterionType.NhanTo ? "Nhân tố" : "Ràng buộc"; }
@@ -168,7 +177,10 @@ namespace FloodProject.Models
                     .ToList(),
                 Weight = this.Weight,
                 RasterLayerName = this.RasterLayerName,
-                RasterLayerPath = this.RasterLayerPath
+                RasterLayerPath = this.RasterLayerPath,
+                StandardizedRasterName = this.StandardizedRasterName,
+                StandardizedRasterPath = this.StandardizedRasterPath,
+                StandardizedScale = this.StandardizedScale
             };
         }
     }
@@ -304,6 +316,24 @@ namespace FloodProject.Models
             {
                 updated.RasterLayerName = string.Empty;
                 updated.RasterLayerPath = string.Empty;
+            }
+
+            bool standardizationChanged =
+                sourceChanged ||
+                previous.Direction != updated.Direction ||
+                previous.Standardization != updated.Standardization;
+
+            if (!standardizationChanged && string.IsNullOrEmpty(updated.StandardizedRasterName))
+            {
+                updated.StandardizedRasterName = previous.StandardizedRasterName;
+                updated.StandardizedRasterPath = previous.StandardizedRasterPath;
+                updated.StandardizedScale = previous.StandardizedScale;
+            }
+            else if (standardizationChanged)
+            {
+                updated.StandardizedRasterName = string.Empty;
+                updated.StandardizedRasterPath = string.Empty;
+                updated.StandardizedScale = string.Empty;
             }
 
             this.Criteria[index] = updated;

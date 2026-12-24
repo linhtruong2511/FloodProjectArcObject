@@ -156,6 +156,15 @@ namespace FloodProject.Services
 
         [XmlElement("duongDanRaster")]
         public string RasterLayerPath { get; set; }
+
+        [XmlElement("tenLopChuanHoa")]
+        public string StandardizedRasterName { get; set; }
+
+        [XmlElement("duongDanChuanHoa")]
+        public string StandardizedRasterPath { get; set; }
+
+        [XmlElement("thangDiemChuanHoa")]
+        public string StandardizedScale { get; set; }
     }
 
     public sealed class DiscreteValueXmlDto
@@ -720,7 +729,10 @@ namespace FloodProject.Services
                     { "bangGiaTriRoiRac", discreteList },
                     { "trongSo", c.Weight.HasValue ? (object)c.Weight.Value : null },
                     { "tenLopRaster", string.IsNullOrEmpty(c.RasterLayerName) ? null : c.RasterLayerName },
-                    { "duongDanRaster", string.IsNullOrEmpty(c.RasterLayerPath) ? null : c.RasterLayerPath }
+                    { "duongDanRaster", string.IsNullOrEmpty(c.RasterLayerPath) ? null : c.RasterLayerPath },
+                    { "tenLopChuanHoa", string.IsNullOrEmpty(c.StandardizedRasterName) ? null : c.StandardizedRasterName },
+                    { "duongDanChuanHoa", string.IsNullOrEmpty(c.StandardizedRasterPath) ? null : c.StandardizedRasterPath },
+                    { "thangDiemChuanHoa", string.IsNullOrEmpty(c.StandardizedScale) ? null : c.StandardizedScale }
                 });
             }
 
@@ -873,6 +885,9 @@ namespace FloodProject.Services
                         Weight = ReadNullableDouble(cDict, "trongSo"),
                         RasterLayerName = ReadString(cDict, "tenLopRaster"),
                         RasterLayerPath = ReadString(cDict, "duongDanRaster"),
+                        StandardizedRasterName = ReadString(cDict, "tenLopChuanHoa"),
+                        StandardizedRasterPath = ReadString(cDict, "duongDanChuanHoa"),
+                        StandardizedScale = ReadString(cDict, "thangDiemChuanHoa"),
                         Thresholds = new List<ThresholdRange>(),
                         DiscreteMappings = new List<DiscreteValueMapping>()
                     };
@@ -998,6 +1013,9 @@ namespace FloodProject.Services
                         Weight = c.Weight,
                         RasterLayerName = string.IsNullOrEmpty(c.RasterLayerName) ? null : c.RasterLayerName,
                         RasterLayerPath = string.IsNullOrEmpty(c.RasterLayerPath) ? null : c.RasterLayerPath,
+                        StandardizedRasterName = string.IsNullOrEmpty(c.StandardizedRasterName) ? null : c.StandardizedRasterName,
+                        StandardizedRasterPath = string.IsNullOrEmpty(c.StandardizedRasterPath) ? null : c.StandardizedRasterPath,
+                        StandardizedScale = string.IsNullOrEmpty(c.StandardizedScale) ? null : c.StandardizedScale,
                         Thresholds = (c.Thresholds ?? new List<ThresholdRange>())
                             .Select(t => new ThresholdXmlDto
                             {
@@ -1103,6 +1121,9 @@ namespace FloodProject.Services
                     Weight = c.Weight,
                     RasterLayerName = c.RasterLayerName ?? string.Empty,
                     RasterLayerPath = c.RasterLayerPath ?? string.Empty,
+                    StandardizedRasterName = c.StandardizedRasterName ?? string.Empty,
+                    StandardizedRasterPath = c.StandardizedRasterPath ?? string.Empty,
+                    StandardizedScale = c.StandardizedScale ?? string.Empty,
                     Thresholds = (c.Thresholds ?? new List<ThresholdXmlDto>())
                         .Select(t => new ThresholdRange
                         {
