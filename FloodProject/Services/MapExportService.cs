@@ -19,8 +19,35 @@ using Path = System.IO.Path;
 
 namespace FloodProject.Services
 {
+    /// <summary>Định dạng xuất bản đồ chuyên đề (UC10).</summary>
+    public enum MapExportFormat
+    {
+        Png = 0,
+        Jpg = 1,
+        Pdf = 2
+    }
+
+    /// <summary>Tham số xuất bản đồ từ bố cục trang in (UC10).</summary>
+    public sealed class MapExportOptions
+    {
+        public MapExportFormat Format { get; set; } = MapExportFormat.Pdf;
+        public int ResolutionDpi { get; set; } = 300;
+        public string OutputPath { get; set; } = string.Empty;
+    }
+
+    /// <summary>Kết quả xuất bản đồ chuyên đề (UC10).</summary>
+    public sealed class MapExportRunResult
+    {
+        public bool Success { get; set; }
+        public string OutputPath { get; set; } = string.Empty;
+        public MapExportFormat Format { get; set; }
+        public int ResolutionDpi { get; set; }
+        public long FileSizeBytes { get; set; }
+        public string ErrorMessage { get; set; } = string.Empty;
+    }
+
     /// <summary>
-    /// Dịch vụ kết xuất bản đồ chuyên đề ra tệp PDF / PNG (UC10, được UC17 gọi lại):
+    /// Dịch vụ kết xuất bản đồ chuyên đề ra tệp PDF / PNG / JPG (UC10, được UC17 gọi lại):
     /// hỗ trợ xuất trực tiếp bố cục trang in hiện hành (nếu người dùng đã thiết kế trên tab Trang in)
     /// hoặc tự động dựng trang bản đồ khổ A4 ngang tiếng Việt rõ nét với tiêu đề, chú giải,
     /// thước tỷ lệ, mũi tên chỉ hướng Bắc và bảng thông tin.
@@ -34,6 +61,202 @@ namespace FloodProject.Services
         private const int PageHeightPx = 1654;
         private const double A4LandscapeWidthPt = 841.89;
         private const double A4LandscapeHeightPt = 595.28;
+
+        public static string GetFormatExtension(MapExportFormat format)
+        {
+            switch (format)
+            {
+                case MapExportFormat.Png: return ".png";
+                case MapExportFormat.Jpg: return ".jpg";
+                default: return ".pdf";
+            }
+        }
+
+        public static string GetFormatDisplayName(MapExportFormat format)
+        {
+            switch (format)
+            {
+                case MapExportFormat.Png: return "PNG";
+                case MapExportFormat.Jpg: return "JPG";
+                default: return "PDF";
+            }
+        }
+
+        /// <summary>
+        /// Xuất bố cục trang in (PageLayout) hiện hành ra PNG, JPG hoặc PDF theo tùy chọn UC10.
+        /// Xử lý đầy đủ kiểm tra độ phân giải (72–600 dpi cho PNG/JPG) và lỗi ghi tệp (luồng 3a).
+        /// </summary>
+        public static MapExportRunResult ExportPageLayout(IPageLayout pageLayout, MapExportOptions options)
+        {
+            var result = new MapExportRunResult();
+            if (options == null)
+            {
+                result.ErrorMessage = "Thiếu tham số xuất bản đồ.";
+                return result;
+            }
+
+            result.Format = options.Format;
+            result.ResolutionDpi = options.Format == MapExportFormat.Pdf ? 150 : options.ResolutionDpi;
+
+            if (pageLayout == null)
+            {
+                result.ErrorMessage = "Không có bố cục trang in (PageLayout) để xuất.";
+                return result;
+            }
+
+            string rawPath = (options.OutputPath ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(rawPath))
+            {
+                result.ErrorMessage = "Vui lòng chọn đường dẫn tệp đích.";
+                return result;
+            }
+
+            if (options.Format != MapExportFormat.Pdf &&
+                (options.ResolutionDpi < 72 || options.ResolutionDpi > 600))
+            {
+                result.ErrorMessage = "Độ phân giải (dpi) cho ảnh PNG/JPG phải nằm trong khoảng 72–600.";
+                return result;
+            }
+
+            string fullPath;
+            try
+            {
+                fullPath = Path.GetFullPath(rawPath);
+                string ext = GetFormatExtension(options.Format);
+                if (!string.Equals(Path.GetExtension(fullPath), ext, StringComparison.OrdinalIgnoreCase))
+                {
+                    fullPath = Path.ChangeExtension(fullPath, ext);
+                }
+                result.OutputPath = fullPath;
+
+                string dir = Path.GetDirectoryName(fullPath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+            }
+            catch (Exception ex)
+            {
+                result.ErrorMessage = "Đường dẫn tệp đích không hợp lệ hoặc không thể tạo thư mục:\n" + ex.Message;
+                return result;
+            }
+
+            var av = pageLayout as IActiveView;
+            if (av == null)
+            {
+                result.ErrorMessage = "Không lấy được ActiveView của trang in.";
+                return result;
+            }
+
+            IExport export = null;
+            try
+            {
+                int dpi = options.Format == MapExportFormat.Pdf ? 150 : options.ResolutionDpi;
+
+                switch (options.Format)
+                {
+                    case MapExportFormat.Png:
+                        export = new ExportPNGClass();
+                        break;
+                    case MapExportFormat.Jpg:
+                        var jpg = new ExportJPEGClass();
+                        jpg.Quality = 90;
+                        export = jpg;
+                        break;
+                    default:
+                        export = new ExportPDFClass();
+                        break;
+                }
+
+                export.ExportFileName = fullPath;
+                export.Resolution = dpi;
+
+                tagRECT bounds = av.ExportFrame;
+                double wPx = (bounds.right - bounds.left) * (dpi / 96.0);
+                double hPx = (bounds.bottom - bounds.top) * (dpi / 96.0);
+
+                // Tính tỷ lệ xuất chính xác theo kích thước giấy (cm) khi PageLayout có kích thước rõ ràng
+                try
+                {
+                    IPage page = pageLayout.Page;
+                    if (page != null)
+                    {
+                        double pw, ph;
+                        page.QuerySize(out pw, out ph);
+                        double inchesW = pw * UnitToInchesFactor(page.Units);
+                        double inchesH = ph * UnitToInchesFactor(page.Units);
+                        if (inchesW > 1.0 && inchesH > 1.0)
+                        {
+                            wPx = inchesW * dpi;
+                            hPx = inchesH * dpi;
+                        }
+                    }
+                }
+                catch
+                {
+                    // fallback về ExportFrame
+                }
+
+                tagRECT exportRect;
+                exportRect.left = 0;
+                exportRect.top = 0;
+                exportRect.right = Math.Max(200, (int)Math.Round(wPx));
+                exportRect.bottom = Math.Max(200, (int)Math.Round(hPx));
+
+                IEnvelope pixelBounds = new EnvelopeClass();
+                pixelBounds.PutCoords(exportRect.left, exportRect.top, exportRect.right, exportRect.bottom);
+                export.PixelBounds = pixelBounds;
+
+                int hdc = export.StartExporting();
+                av.Output(hdc, dpi, ref exportRect, null, null);
+                export.FinishExporting();
+                export.Cleanup();
+
+                if (!File.Exists(fullPath) || new FileInfo(fullPath).Length == 0)
+                {
+                    result.ErrorMessage = "Không ghi được tệp bản đồ ra đĩa (tệp trống).";
+                    return result;
+                }
+
+                result.Success = true;
+                result.FileSizeBytes = new FileInfo(fullPath).Length;
+                return result;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                try { export?.Cleanup(); } catch { }
+                result.ErrorMessage = "Không có quyền ghi tệp tại đường dẫn:\n" + fullPath;
+                return result;
+            }
+            catch (IOException ex)
+            {
+                try { export?.Cleanup(); } catch { }
+                result.ErrorMessage = "Không ghi được tệp (tệp đang mở ở ứng dụng khác hoặc đầy đĩa):\n" + ex.Message;
+                return result;
+            }
+            catch (Exception ex)
+            {
+                try { export?.Cleanup(); } catch { }
+                result.ErrorMessage = "Lỗi xuất bản đồ (" + GetFormatDisplayName(options.Format) + "):\n" + ex.Message;
+                return result;
+            }
+            finally
+            {
+                ArcComHelper.ReleaseComObject(export);
+            }
+        }
+
+        private static double UnitToInchesFactor(esriUnits units)
+        {
+            switch (units)
+            {
+                case esriUnits.esriCentimeters: return 1.0 / 2.54;
+                case esriUnits.esriMillimeters: return 1.0 / 25.4;
+                case esriUnits.esriPoints: return 1.0 / 72.0;
+                case esriUnits.esriMeters: return 100.0 / 2.54;
+                default: return 1.0;
+            }
+        }
 
         /// <summary>
         /// Kiểm tra xem PageLayout hiện tại có phần tử trình bày bổ sung ngoài MapFrame mặc định hay không.

@@ -148,6 +148,10 @@
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmMain.Layout.cs">
+      <DependentUpon>FrmMain.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="FrmMain.Editing.cs">
       <DependentUpon>FrmMain.cs</DependentUpon>
       <SubType>Form</SubType>
@@ -164,6 +168,7 @@
     <Compile Include="Services\ScenarioComparisonService.cs" />
     <Compile Include="Services\ServiceAreaService.cs" />
     <Compile Include="Services\MapExportService.cs" />
+    <Compile Include="Services\PageLayoutService.cs" />
     <Compile Include="Services\ReportExportService.cs" />
     <Compile Include="Services\ScenarioService.cs" />
     <Compile Include="Services\StandardizationService.cs" />
@@ -554,19 +559,11 @@
     <Compile Include="Forms\FrmPageSetup.Designer.cs">
       <DependentUpon>FrmPageSetup.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\FrmPageSetup.Demo.cs">
-      <DependentUpon>FrmPageSetup.cs</DependentUpon>
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Forms\FrmExportMap.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmExportMap.Designer.cs">
       <DependentUpon>FrmExportMap.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmExportMap.Demo.cs">
-      <DependentUpon>FrmExportMap.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmCriteriaManager.cs">
       <SubType>Form</SubType>

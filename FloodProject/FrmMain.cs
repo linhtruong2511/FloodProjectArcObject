@@ -38,6 +38,7 @@ namespace FloodProject
             InitializeQuery();
             InitializeSurvey();
             InitializeEditing();
+            InitializeLayout();
             InitializeProblem();
             InitializeAnalysis();
             UpdateWindowTitle();

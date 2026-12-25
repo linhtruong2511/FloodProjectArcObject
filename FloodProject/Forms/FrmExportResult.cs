@@ -61,6 +61,23 @@ namespace FloodProject.Forms
             return f;
         }
 
+        public static FrmExportResult Create(MapExportRunResult result)
+        {
+            var f = Create(result != null ? new[] { result.OutputPath } : Array.Empty<string>());
+            if (result != null && result.Success)
+            {
+                string formatName = MapExportService.GetFormatDisplayName(result.Format);
+                double kb = result.FileSizeBytes / 1024.0;
+                string sizeText = kb >= 1024.0
+                    ? string.Format(ViCulture, "{0:N2} MB", kb / 1024.0)
+                    : string.Format(ViCulture, "{0:N0} KB", kb);
+                f.lblSuccess.Text = result.Format == MapExportFormat.Pdf
+                    ? string.Format(ViCulture, "✔ Xuất bản đồ {0} thành công ({1}):", formatName, sizeText)
+                    : string.Format(ViCulture, "✔ Xuất bản đồ {0} thành công ({1} dpi, {2}):", formatName, result.ResolutionDpi, sizeText);
+            }
+            return f;
+        }
+
         private void WireEvents()
         {
             this.btnOpenFolder.Click += (s, e) => OpenSelectedFolder();
