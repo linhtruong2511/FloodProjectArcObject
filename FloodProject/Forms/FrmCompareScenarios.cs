@@ -42,8 +42,17 @@ namespace FloodProject.Forms
         private Button _btnRefreshScenarios;
         private Label _lblCompareStatus;
         private ContextMenuStrip _exportMenu;
+        private ContextMenuStrip _exportSensMenu;
         private ScenarioComparisonResult _lastComparison;
+        private SensitivityAnalysisResult _lastSensitivity;
         private bool _isBusy;
+
+        private sealed class CriterionComboItem
+        {
+            public string Code { get; set; }
+            public string Display { get; set; }
+            public override string ToString() { return this.Display; }
+        }
 
         public FrmCompareScenarios()
             : this(AnalysisSession.Instance, null, null, 0)
@@ -71,6 +80,7 @@ namespace FloodProject.Forms
             }
 
             LoadScenarioList();
+            LoadSensitivityCriteria();
         }
 
         private void EnhanceToolbarControls()
@@ -107,6 +117,10 @@ namespace FloodProject.Forms
             _exportMenu = new ContextMenuStrip();
             _exportMenu.Items.Add("Xuất bảng diện tích từng mức thích nghi…", null, (s, e) => ExportCompareAreaTable());
             _exportMenu.Items.Add("Xuất bảng thứ hạng phương án…", null, (s, e) => ExportCompareRankTable());
+
+            _exportSensMenu = new ContextMenuStrip();
+            _exportSensMenu.Items.Add("Xuất bảng trọng số sau biến thiên…", null, (s, e) => ExportSensitivityWeightsTable());
+            _exportSensMenu.Items.Add("Xuất bảng thay đổi thứ hạng…", null, (s, e) => ExportSensitivityRanksTable());
         }
 
         private void ClearInitialSampleData()
@@ -120,8 +134,9 @@ namespace FloodProject.Forms
 
             this.dgvWeights.Rows.Clear();
             this.dgvRankSens.Rows.Clear();
+            this.cboCriterion.Items.Clear();
             this.lblConclusion.Text = "Chưa chạy phân tích độ nhạy.";
-            this.lblNote.Text = string.Empty;
+            this.lblNote.Text = "Chọn tiêu chí chính và các mức biến thiên rồi nhấn [Chạy]. Kịch bản gốc sẽ không thay đổi.";
         }
 
         private void WireEvents()
@@ -129,8 +144,47 @@ namespace FloodProject.Forms
             this.btnCompare.Click += BtnCompare_Click;
             _btnAddScenario.Click += BtnAddScenario_Click;
             _btnRefreshScenarios.Click += (s, e) => LoadScenarioList();
+            this.btnRunSensitivity.Click += BtnRunSensitivity_Click;
+            this.tabCompare.SelectedIndexChanged += (s, e) =>
+            {
+                if (this.tabCompare.SelectedTab == this.tpSensitivity)
+                {
+                    LoadSensitivityCriteria();
+                }
+            };
             this.btnExport.Click += BtnExport_Click;
             this.btnClose.Click += (s, e) => this.Close();
+        }
+
+        private void LoadSensitivityCriteria()
+        {
+            string prevCode = (this.cboCriterion.SelectedItem as CriterionComboItem)?.Code;
+            Scenario current = _session != null ? _session.CurrentScenario : null;
+            List<Criterion> factors = (current != null && current.Criteria != null)
+                ? current.Criteria.Where(c => c.Type == CriterionType.NhanTo).ToList()
+                : new List<Criterion>();
+
+            this.cboCriterion.Items.Clear();
+            int selectIdx = -1;
+            for (int i = 0; i < factors.Count; i++)
+            {
+                Criterion f = factors[i];
+                this.cboCriterion.Items.Add(new CriterionComboItem
+                {
+                    Code = f.Code,
+                    Display = f.Code + " " + f.Name
+                });
+                if (!string.IsNullOrEmpty(prevCode) &&
+                    string.Equals(f.Code, prevCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    selectIdx = i;
+                }
+            }
+
+            if (this.cboCriterion.Items.Count > 0)
+            {
+                this.cboCriterion.SelectedIndex = selectIdx >= 0 ? selectIdx : 0;
+            }
         }
 
         private void LoadScenarioList()
@@ -497,6 +551,201 @@ namespace FloodProject.Forms
             }
         }
 
+        private void BtnRunSensitivity_Click(object sender, EventArgs e)
+        {
+            if (_isBusy) return;
+
+            var selectedCriterion = this.cboCriterion.SelectedItem as CriterionComboItem;
+            if (selectedCriterion == null)
+            {
+                MessageHelper.Warn(
+                    this,
+                    "Kịch bản hiện tại chưa có tiêu chí nhân tố nào để phân tích độ nhạy.",
+                    "Thiếu tiêu chí");
+                return;
+            }
+
+            var levels = new List<ScenarioComparisonService.VariationLevelDef>();
+            if (this.chkM20.Checked) levels.Add(ScenarioComparisonService.StandardVariationLevels[0]);
+            if (this.chkM10.Checked) levels.Add(ScenarioComparisonService.StandardVariationLevels[1]);
+            if (this.chkP10.Checked) levels.Add(ScenarioComparisonService.StandardVariationLevels[2]);
+            if (this.chkP20.Checked) levels.Add(ScenarioComparisonService.StandardVariationLevels[3]);
+
+            if (levels.Count == 0)
+            {
+                MessageHelper.Warn(
+                    this,
+                    "Vui lòng chọn ít nhất một mức biến thiên (−20 %, −10 %, +10 %, +20 %).",
+                    "Thiếu mức biến thiên");
+                return;
+            }
+
+            Scenario current = _session != null ? _session.CurrentScenario : null;
+            IMap map = _session != null ? _session.Map : null;
+
+            SetBusyState(true);
+            try
+            {
+                this.lblNote.Text = "Đang chạy phân tích độ nhạy…";
+                Application.DoEvents();
+
+                SensitivityAnalysisResult res = ScenarioComparisonService.RunSensitivityAnalysis(
+                    current,
+                    selectedCriterion.Code,
+                    levels,
+                    map,
+                    msg =>
+                    {
+                        this.lblNote.Text = msg;
+                        Application.DoEvents();
+                    });
+
+                if (!res.Success)
+                {
+                    this.lblNote.Text = res.ErrorMessage;
+                    MessageHelper.Warn(this, res.ErrorMessage, "Không thể phân tích độ nhạy");
+                    return;
+                }
+
+                _lastSensitivity = res;
+                RenderSensitivityResult(res);
+            }
+            finally
+            {
+                SetBusyState(false);
+            }
+        }
+
+        private void RenderSensitivityResult(SensitivityAnalysisResult res)
+        {
+            var levelByKey = res.Levels.ToDictionary(l => l.LevelKey, StringComparer.OrdinalIgnoreCase);
+            string[] keys = { "M20", "M10", "P10", "P20" };
+
+            // 1. Bảng trọng số sau biến thiên (đã chuẩn hóa lại, Σ = 1)
+            this.dgvWeights.Rows.Clear();
+            Font boldFont = new Font(this.dgvWeights.Font, FontStyle.Bold);
+            for (int i = 0; i < res.FactorCodes.Count; i++)
+            {
+                string code = res.FactorCodes[i];
+                string name = i < res.FactorNames.Count ? res.FactorNames[i] : string.Empty;
+                var cells = new object[6];
+                cells[0] = code + " " + name;
+                cells[1] = ScenarioComparisonService.FormatWeight(res.BaseWeights[i]);
+
+                for (int k = 0; k < keys.Length; k++)
+                {
+                    SensitivityLevelResult lvl;
+                    if (!levelByKey.TryGetValue(keys[k], out lvl))
+                    {
+                        cells[k + 2] = "—";
+                    }
+                    else if (lvl.IsSkipped)
+                    {
+                        cells[k + 2] = "Bỏ";
+                    }
+                    else
+                    {
+                        cells[k + 2] = ScenarioComparisonService.FormatWeight(lvl.AdjustedWeights[i]);
+                    }
+                }
+
+                int rowIdx = this.dgvWeights.Rows.Add(cells);
+                DataGridViewRow row = this.dgvWeights.Rows[rowIdx];
+                bool isPrimary = string.Equals(code, res.PrimaryCriterionCode, StringComparison.OrdinalIgnoreCase);
+                if (isPrimary)
+                {
+                    row.DefaultCellStyle.Font = boldFont;
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(234, 242, 250);
+                }
+
+                for (int k = 0; k < keys.Length; k++)
+                {
+                    row.Cells[k + 2].Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    SensitivityLevelResult lvl;
+                    if (levelByKey.TryGetValue(keys[k], out lvl) && lvl.IsSkipped)
+                    {
+                        row.Cells[k + 2].Style.BackColor = Color.Gainsboro;
+                        row.Cells[k + 2].ToolTipText = lvl.Note;
+                    }
+                }
+                row.Cells[1].Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            }
+
+            // 2. Bảng thay đổi thứ hạng phương án
+            this.dgvRankSens.Rows.Clear();
+            foreach (CandidateOption baseOpt in res.BaseOptions)
+            {
+                var cells = new object[6];
+                cells[0] = baseOpt.ShortCode;
+                cells[1] = baseOpt.Rank;
+
+                for (int k = 0; k < keys.Length; k++)
+                {
+                    SensitivityLevelResult lvl;
+                    if (!levelByKey.TryGetValue(keys[k], out lvl))
+                    {
+                        cells[k + 2] = "—";
+                    }
+                    else if (lvl.IsSkipped)
+                    {
+                        cells[k + 2] = "Bỏ";
+                    }
+                    else
+                    {
+                        int? newRank;
+                        cells[k + 2] = (lvl.NewRanks.TryGetValue(baseOpt.ShortCode, out newRank) && newRank.HasValue)
+                            ? (object)newRank.Value
+                            : "—";
+                    }
+                }
+
+                int rowIdx = this.dgvRankSens.Rows.Add(cells);
+                DataGridViewRow row = this.dgvRankSens.Rows[rowIdx];
+                row.Cells[1].Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+
+                for (int k = 0; k < keys.Length; k++)
+                {
+                    DataGridViewCell cell = row.Cells[k + 2];
+                    cell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+
+                    SensitivityLevelResult lvl;
+                    if (!levelByKey.TryGetValue(keys[k], out lvl))
+                    {
+                        continue;
+                    }
+
+                    if (lvl.IsSkipped)
+                    {
+                        cell.Style.BackColor = Color.Gainsboro;
+                        cell.ToolTipText = lvl.Note;
+                        continue;
+                    }
+
+                    int? newRank;
+                    bool hasRank = lvl.NewRanks.TryGetValue(baseOpt.ShortCode, out newRank) && newRank.HasValue;
+                    if (!hasRank)
+                    {
+                        cell.Style.BackColor = baseOpt.Rank == 1 ? Color.MistyRose : Color.Gainsboro;
+                        cell.ToolTipText = "Phương án không còn đạt điều kiện ở mức " + lvl.LevelLabel;
+                    }
+                    else if (baseOpt.Rank == 1 && newRank.Value != 1)
+                    {
+                        cell.Style.BackColor = Color.MistyRose;
+                        cell.ToolTipText = string.Format("Mất hạng 1 ở mức {0} (xuống hạng {1})", lvl.LevelLabel, newRank.Value);
+                    }
+                    else if (newRank.Value != baseOpt.Rank)
+                    {
+                        cell.Style.BackColor = Color.FromArgb(255, 244, 214);
+                        cell.ToolTipText = string.Format("Thay đổi từ hạng {0} sang hạng {1}", baseOpt.Rank, newRank.Value);
+                    }
+                }
+            }
+
+            // 3. Kết luận và ghi chú
+            this.lblConclusion.Text = res.ConclusionText;
+            this.lblNote.Text = res.NoteText;
+        }
+
         private void BtnExport_Click(object sender, EventArgs e)
         {
             if (this.tabCompare.SelectedTab == this.tpCompare)
@@ -510,8 +759,37 @@ namespace FloodProject.Forms
             }
             else
             {
-                MessageHelper.Info(this, "Chưa có dữ liệu phân tích độ nhạy để xuất.", "Chưa có dữ liệu");
+                if (_lastSensitivity == null || !_lastSensitivity.Success)
+                {
+                    MessageHelper.Info(this, "Vui lòng nhấn [Chạy] phân tích độ nhạy trước khi xuất bảng.", "Chưa có dữ liệu");
+                    return;
+                }
+                _exportSensMenu.Show(this.btnExport, new Point(0, this.btnExport.Height));
             }
+        }
+
+        private void ExportSensitivityWeightsTable()
+        {
+            if (_lastSensitivity == null || !_lastSensitivity.Success) return;
+            DataTable dt = ScenarioComparisonService.BuildSensitivityWeightsExportTable(_lastSensitivity);
+            TableExportSource src = TableExportSource.FromDataTable(
+                dt,
+                "DoNhay_TrongSo_" + _lastSensitivity.PrimaryCriterionCode,
+                "TrongSoDoNhay",
+                "Trọng số sau biến thiên (" + _lastSensitivity.PrimaryCriterionCode + ")");
+            FrmExportTable.ShowExportDialog(this, src);
+        }
+
+        private void ExportSensitivityRanksTable()
+        {
+            if (_lastSensitivity == null || !_lastSensitivity.Success) return;
+            DataTable dt = ScenarioComparisonService.BuildSensitivityRanksExportTable(_lastSensitivity);
+            TableExportSource src = TableExportSource.FromDataTable(
+                dt,
+                "DoNhay_ThuHang_" + _lastSensitivity.PrimaryCriterionCode,
+                "ThuHangDoNhay",
+                "Thay đổi thứ hạng phương án (" + _lastSensitivity.PrimaryCriterionCode + ")");
+            FrmExportTable.ShowExportDialog(this, src);
         }
 
         private void ExportCompareAreaTable()
@@ -542,6 +820,12 @@ namespace FloodProject.Forms
         {
             _isBusy = busy;
             this.btnCompare.Enabled = !busy;
+            this.btnRunSensitivity.Enabled = !busy;
+            this.cboCriterion.Enabled = !busy;
+            this.chkM20.Enabled = !busy;
+            this.chkM10.Enabled = !busy;
+            this.chkP10.Enabled = !busy;
+            this.chkP20.Enabled = !busy;
             _btnAddScenario.Enabled = !busy;
             _btnRefreshScenarios.Enabled = !busy;
             this.btnExport.Enabled = !busy;

@@ -322,6 +322,45 @@ namespace FloodProject.Models
         public DateTime? ComputedAt { get; set; }
     }
 
+    /// <summary>Kết quả của một mức biến thiên trọng số trong phân tích độ nhạy (UC15.2 / SRS: KetQuaDoNhay).</summary>
+    public sealed class SensitivityLevelResult
+    {
+        public string LevelKey { get; set; } = string.Empty;      // "M20", "M10", "P10", "P20"
+        public string LevelLabel { get; set; } = string.Empty;    // "−20 %", "−10 %", "+10 %", "+20 %"
+        public double Delta { get; set; }                         // -0.20, -0.10, +0.10, +0.20
+        public bool IsSkipped { get; set; }
+        public string Note { get; set; } = string.Empty;
+        public double AdjustedPrimaryWeight { get; set; }
+        public List<string> FactorCodes { get; set; } = new List<string>();
+        public List<double> AdjustedWeights { get; set; } = new List<double>();
+        /// <summary>Thứ hạng mới theo từng ShortCode của phương án gốc (null nếu không còn đạt chuẩn).</summary>
+        public Dictionary<string, int?> NewRanks { get; set; } = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
+        public string TopOneOptionLabel { get; set; } = string.Empty;
+        public string SavedScenarioPath { get; set; } = string.Empty;
+        public List<LevelStatistic> LevelStats { get; set; } = new List<LevelStatistic>();
+    }
+
+    /// <summary>Tổng hợp kết quả một lần phân tích độ nhạy (UC15.2 / RQ-11).</summary>
+    public sealed class SensitivityAnalysisResult
+    {
+        public bool Success { get; set; }
+        public string ErrorMessage { get; set; } = string.Empty;
+        public string BaseScenarioCode { get; set; } = string.Empty;
+        public string BaseScenarioName { get; set; } = string.Empty;
+        public string PrimaryCriterionCode { get; set; } = string.Empty;
+        public string PrimaryCriterionName { get; set; } = string.Empty;
+        public List<string> FactorCodes { get; set; } = new List<string>();
+        public List<string> FactorNames { get; set; } = new List<string>();
+        public List<double> BaseWeights { get; set; } = new List<double>();
+        public List<CandidateOption> BaseOptions { get; set; } = new List<CandidateOption>();
+        public List<SensitivityLevelResult> Levels { get; set; } = new List<SensitivityLevelResult>();
+        public string ConclusionText { get; set; } = string.Empty;
+        public string NoteText { get; set; } = string.Empty;
+        public string OutputDirectory { get; set; } = string.Empty;
+        public string SavedRankCsvPath { get; set; } = string.Empty;
+        public DateTime ComputedAt { get; set; } = DateTime.Now;
+    }
+
     /// <summary>Kịch bản phân tích trung tâm (SRS mục 2.8, 3.1.4).</summary>
     public sealed class Scenario
     {

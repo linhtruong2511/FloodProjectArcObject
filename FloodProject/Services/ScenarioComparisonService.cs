@@ -1024,5 +1024,910 @@ namespace FloodProject.Services
         {
             return ha.ToString("N1", ViCulture);
         }
+
+        public static string FormatWeight(double w)
+        {
+            return w.ToString("0.000", ViCulture);
+        }
+
+        /// <summary>Một định nghĩa mức biến thiên độ nhạy chuẩn theo SRS (UC15.2).</summary>
+        public struct VariationLevelDef
+        {
+            public string Key;
+            public string Label;
+            public double Delta;
+
+            public VariationLevelDef(string key, string label, double delta)
+            {
+                Key = key;
+                Label = label;
+                Delta = delta;
+            }
+        }
+
+        public static readonly VariationLevelDef[] StandardVariationLevels =
+        {
+            new VariationLevelDef("M20", "−20 %", -0.20),
+            new VariationLevelDef("M10", "−10 %", -0.10),
+            new VariationLevelDef("P10", "+10 %", +0.10),
+            new VariationLevelDef("P20", "+20 %", +0.20)
+        };
+
+        /// <summary>
+        /// Thực hiện phân tích độ nhạy một chiều (UC15.2 / RQ-11) trên bản sao kịch bản gốc.
+        /// Kịch bản gốc tuyệt đối không bị thay đổi.
+        /// </summary>
+        public static SensitivityAnalysisResult RunSensitivityAnalysis(
+            Scenario baseScenario,
+            string primaryCriterionCode,
+            IList<VariationLevelDef> selectedLevels,
+            IMap map,
+            Action<string> progressCallback = null)
+        {
+            var result = new SensitivityAnalysisResult();
+
+            // 1. Kiểm tra tiền điều kiện
+            if (baseScenario == null)
+            {
+                result.ErrorMessage = "Chưa có kịch bản hiện hành để phân tích độ nhạy.";
+                return result;
+            }
+
+            string weightReason;
+            if (!SuitabilityMapService.AreWeightsReady(baseScenario, out weightReason))
+            {
+                result.ErrorMessage = "Kịch bản hiện tại chưa có trọng số hợp lệ (UC12):\n" + weightReason;
+                return result;
+            }
+
+            if (baseScenario.OptionSelection == null ||
+                baseScenario.OptionSelection.Options == null ||
+                baseScenario.OptionSelection.Options.Count == 0)
+            {
+                result.ErrorMessage = "Kịch bản hiện tại chưa có bảng xếp hạng phương án (UC14).\nVui lòng chạy Phân tích → Lựa chọn phương án trước khi phân tích độ nhạy.";
+                return result;
+            }
+
+            if (selectedLevels == null || selectedLevels.Count == 0)
+            {
+                result.ErrorMessage = "Vui lòng chọn ít nhất một mức biến thiên (−20 %, −10 %, +10 %, +20 %).";
+                return result;
+            }
+
+            List<Criterion> factors = (baseScenario.Criteria ?? new List<Criterion>())
+                .Where(c => c.Type == CriterionType.NhanTo)
+                .ToList();
+            if (factors.Count < 2)
+            {
+                result.ErrorMessage = "Cần ít nhất 2 tiêu chí nhân tố để phân tích độ nhạy.";
+                return result;
+            }
+
+            int primaryIdx = factors.FindIndex(f =>
+                string.Equals(f.Code, primaryCriterionCode, StringComparison.OrdinalIgnoreCase));
+            if (primaryIdx < 0)
+            {
+                result.ErrorMessage = "Không tìm thấy tiêu chí chính '" + primaryCriterionCode + "' trong danh sách tiêu chí nhân tố.";
+                return result;
+            }
+
+            string outputGdbPath = WorkspaceHelper.ResolveOutputGdbPath(baseScenario.Environment);
+            OverlayInputCheckResult check = OverlayService.ValidateInputs(baseScenario, map, outputGdbPath);
+            if (!check.IsReadyToRun)
+            {
+                result.ErrorMessage = "Chưa đủ lớp raster đầu vào của UC13 để chạy lại chồng xếp:\n• " +
+                                      string.Join("\n• ", new[] { check.StandardizedMessage, check.ConstraintMessage, check.WeightsMessage }
+                                          .Where(m => !string.IsNullOrWhiteSpace(m)));
+                return result;
+            }
+
+            // 2. Đọc lớp ràng buộc và các lớp chuẩn hóa một lần duy nhất vào bộ nhớ
+            progressCallback?.Invoke("Đang đọc lớp ràng buộc và các lớp tiêu chí chuẩn hóa…");
+            string readErr;
+            RasterGridData constraintGrid = StandardizationService.ReadRaster(check.ConstraintRasterPath, out readErr);
+            if (constraintGrid == null)
+            {
+                result.ErrorMessage = "Không đọc được lớp ràng buộc tổng hợp: " + readErr;
+                return result;
+            }
+
+            var factorGrids = new List<RasterGridData>(factors.Count);
+            var baseWeights = new List<double>(factors.Count);
+            var factorCodes = new List<string>(factors.Count);
+            var factorNames = new List<string>(factors.Count);
+
+            foreach (Criterion f in factors)
+            {
+                string fPath;
+                if (!check.FactorRasterPaths.TryGetValue(f.Code, out fPath))
+                {
+                    result.ErrorMessage = "Thiếu lớp chuẩn hóa cho tiêu chí " + f.Code;
+                    return result;
+                }
+                RasterGridData fg = StandardizationService.ReadRaster(fPath, out readErr);
+                if (fg == null)
+                {
+                    result.ErrorMessage = "Không đọc được lớp chuẩn hóa " + f.Code + ": " + readErr;
+                    return result;
+                }
+                if (fg.Width != constraintGrid.Width || fg.Height != constraintGrid.Height)
+                {
+                    result.ErrorMessage = string.Format(
+                        "Kích thước lưới của {0} ({1}×{2}) không khớp với C_total ({3}×{4}).",
+                        f.Code, fg.Width, fg.Height, constraintGrid.Width, constraintGrid.Height);
+                    return result;
+                }
+
+                factorGrids.Add(fg);
+                baseWeights.Add(f.Weight ?? 0.0);
+                factorCodes.Add(f.Code);
+                factorNames.Add(f.Name);
+            }
+
+            // Đọc mặt nạ ranh giới nghiên cứu (nếu có) giống OverlayService
+            bool[] studyOutsideMask = null;
+            string maskLayerName = (baseScenario.Environment != null && !string.IsNullOrWhiteSpace(baseScenario.Environment.SnapRasterLayer))
+                ? baseScenario.Environment.SnapRasterLayer
+                : "DEM_30m";
+            ILayer maskLayer = AnalysisEnvironmentService.FindLayerByName(map, maskLayerName);
+            string maskPath = WorkspaceHelper.GetLayerDatasetPath(maskLayer);
+            if (!string.IsNullOrEmpty(maskPath))
+            {
+                string maskErr;
+                RasterGridData maskGrid = StandardizationService.ReadRaster(maskPath, out maskErr);
+                if (maskGrid != null && maskGrid.Width == constraintGrid.Width && maskGrid.Height == constraintGrid.Height)
+                {
+                    studyOutsideMask = maskGrid.IsNoData;
+                }
+            }
+
+            // Tham số chồng xếp và trích xuất giống kịch bản gốc
+            double scaleMax = OverlayService.GetScaleMax(check.CommonScaleCode);
+            double[] thresholds = (baseScenario.Suitability != null &&
+                                   baseScenario.Suitability.LevelThresholds != null &&
+                                   baseScenario.Suitability.LevelThresholds.Count == 3)
+                ? baseScenario.Suitability.LevelThresholds.ToArray()
+                : OverlayService.GetDefaultThresholds(check.CommonScaleCode);
+
+            OptionSelectionResult baseSel = baseScenario.OptionSelection;
+            List<CandidateOption> baseOptions = baseSel.Options
+                .OrderBy(o => o.Rank)
+                .ToList();
+
+            string serializerPayload = new JsonScenarioSerializer().Serialize(baseScenario);
+            string outDir = ResolveSensitivityOutputDirectory(baseScenario, outputGdbPath);
+            try
+            {
+                if (!Directory.Exists(outDir)) Directory.CreateDirectory(outDir);
+            }
+            catch
+            {
+                outDir = string.Empty;
+            }
+
+            result.BaseScenarioCode = baseScenario.Code ?? "KB01";
+            result.BaseScenarioName = baseScenario.Name ?? string.Empty;
+            result.PrimaryCriterionCode = factors[primaryIdx].Code;
+            result.PrimaryCriterionName = factors[primaryIdx].Name;
+            result.FactorCodes = factorCodes;
+            result.FactorNames = factorNames;
+            result.BaseWeights = baseWeights;
+            result.BaseOptions = baseOptions;
+            result.OutputDirectory = outDir;
+
+            var skippedNotes = new List<string>();
+            double baseWk = baseWeights[primaryIdx];
+            double otherSum = 1.0 - baseWk;
+
+            // 3. Chạy lần lượt từng mức biến thiên
+            foreach (VariationLevelDef levelDef in selectedLevels)
+            {
+                progressCallback?.Invoke(string.Format("Đang phân tích mức {0}…", levelDef.Label));
+
+                var levelRes = new SensitivityLevelResult
+                {
+                    LevelKey = levelDef.Key,
+                    LevelLabel = levelDef.Label,
+                    Delta = levelDef.Delta,
+                    FactorCodes = new List<string>(factorCodes)
+                };
+
+                double newWk = baseWk * (1.0 + levelDef.Delta);
+                levelRes.AdjustedPrimaryWeight = newWk;
+
+                // Luồng thay thế 2a: trọng số sau biến thiên < 0 hoặc > 1 (hoặc không thể chuẩn hóa phần còn lại)
+                if (newWk < 0.0 || newWk > 1.0)
+                {
+                    levelRes.IsSkipped = true;
+                    levelRes.Note = string.Format(
+                        ViCulture,
+                        "Mức {0} bị bỏ: trọng số {1} sau biến thiên = {2:0.000} (ngoài khoảng [0; 1]).",
+                        levelDef.Label,
+                        factors[primaryIdx].Code,
+                        newWk);
+                    skippedNotes.Add(levelRes.Note);
+                    result.Levels.Add(levelRes);
+                    continue;
+                }
+
+                if (otherSum <= 1e-12 && Math.Abs(newWk - 1.0) > 1e-9)
+                {
+                    levelRes.IsSkipped = true;
+                    levelRes.Note = string.Format(
+                        ViCulture,
+                        "Mức {0} bị bỏ: không còn tiêu chí khác có trọng số > 0 để chuẩn hóa lại (Σ = 1).",
+                        levelDef.Label);
+                    skippedNotes.Add(levelRes.Note);
+                    result.Levels.Add(levelRes);
+                    continue;
+                }
+
+                // Chuẩn hóa lại các trọng số còn lại để tổng bằng 1
+                var adjWeights = new List<double>(factors.Count);
+                for (int i = 0; i < factors.Count; i++)
+                {
+                    if (i == primaryIdx)
+                    {
+                        adjWeights.Add(newWk);
+                    }
+                    else if (otherSum > 1e-12)
+                    {
+                        adjWeights.Add(baseWeights[i] * ((1.0 - newWk) / otherSum));
+                    }
+                    else
+                    {
+                        adjWeights.Add(0.0);
+                    }
+                }
+                levelRes.AdjustedWeights = adjWeights;
+
+                // Chồng xếp trong bộ nhớ (UC13.4) với bộ trọng số mới
+                int width = constraintGrid.Width;
+                int height = constraintGrid.Height;
+                int total = width * height;
+                var scoreValues = new float[total];
+                var levelValues = new int[total];
+                var outNoData = new bool[total];
+                long[] levelCounts = new long[5];
+                long validStudyCells = 0;
+                double sMin = double.PositiveInfinity;
+                double sMax = double.NegativeInfinity;
+                double t1 = thresholds[0], t2 = thresholds[1], t3 = thresholds[2];
+
+                for (int i = 0; i < total; i++)
+                {
+                    if (constraintGrid.IsNoData[i] || (studyOutsideMask != null && studyOutsideMask[i]))
+                    {
+                        outNoData[i] = true;
+                        continue;
+                    }
+
+                    validStudyCells++;
+                    if (constraintGrid.Values[i] <= 0.5)
+                    {
+                        scoreValues[i] = 0.0f;
+                        levelValues[i] = 1;
+                        levelCounts[1]++;
+                        if (0.0 < sMin) sMin = 0.0;
+                        if (0.0 > sMax) sMax = 0.0;
+                        continue;
+                    }
+
+                    double wSum = 0.0;
+                    double wPresent = 0.0;
+                    for (int k = 0; k < factorGrids.Count; k++)
+                    {
+                        if (!factorGrids[k].IsNoData[i])
+                        {
+                            wSum += adjWeights[k] * factorGrids[k].Values[i];
+                            wPresent += adjWeights[k];
+                        }
+                    }
+
+                    if (wPresent <= 1e-9)
+                    {
+                        outNoData[i] = true;
+                        validStudyCells--;
+                        continue;
+                    }
+
+                    double s = wPresent < 0.999 ? (wSum / wPresent) : wSum;
+                    if (s < 0.0) s = 0.0;
+                    if (s > scaleMax) s = scaleMax;
+
+                    int lvl;
+                    if (s >= t3 - 1e-9) lvl = 4;
+                    else if (s >= t2 - 1e-9) lvl = 3;
+                    else if (s >= t1 - 1e-9) lvl = 2;
+                    else lvl = 1;
+
+                    scoreValues[i] = (float)s;
+                    levelValues[i] = lvl;
+                    levelCounts[lvl]++;
+                    if (s < sMin) sMin = s;
+                    if (s > sMax) sMax = s;
+                }
+
+                double cellAreaM2 = Math.Abs(constraintGrid.CellSizeX * constraintGrid.CellSizeY);
+                if (cellAreaM2 <= 0) cellAreaM2 = 900.0;
+
+                var levelStats = new List<LevelStatistic>(4);
+                for (int lvl = 4; lvl >= 1; lvl--)
+                {
+                    long cnt = levelCounts[lvl];
+                    levelStats.Add(new LevelStatistic
+                    {
+                        LevelCode = lvl,
+                        LevelName = OverlayService.GetLevelName(lvl),
+                        ColorHex = OverlayService.GetLevelColorHex(lvl),
+                        CellCount = cnt,
+                        AreaHectares = (cnt * cellAreaM2) / 10000.0,
+                        Percent = validStudyCells > 0 ? (100.0 * cnt / validStudyCells) : 0.0
+                    });
+                }
+                levelRes.LevelStats = levelStats;
+
+                // Trích xuất vùng liên thông và xếp hạng trong bộ nhớ (UC14)
+                List<SensitivityRegion> regions = ExtractAndRankSensitivityRegions(
+                    constraintGrid,
+                    scoreValues,
+                    levelValues,
+                    outNoData,
+                    baseSel.UseVerySuitableLevel,
+                    baseSel.ScoreThreshold,
+                    baseSel.MinAreaSquareMeters,
+                    baseOptions);
+
+                // Ghép nối vùng xếp hạng mới về từng phương án gốc
+                var usedRegionIndices = new HashSet<int>();
+                foreach (CandidateOption baseOpt in baseOptions)
+                {
+                    int matched = MatchBaseOptionToRegion(baseOpt, regions, usedRegionIndices);
+                    if (matched >= 0)
+                    {
+                        usedRegionIndices.Add(matched);
+                        levelRes.NewRanks[baseOpt.ShortCode] = regions[matched].Rank;
+                    }
+                    else
+                    {
+                        levelRes.NewRanks[baseOpt.ShortCode] = null;
+                    }
+                }
+
+                // Xác định ai đang ở hạng 1 ở mức biến thiên này
+                if (regions.Count > 0)
+                {
+                    SensitivityRegion topReg = regions[0];
+                    string matchedBaseLabel = FindMatchedBaseShortCode(topReg, baseOptions);
+                    levelRes.TopOneOptionLabel = !string.IsNullOrEmpty(matchedBaseLabel)
+                        ? matchedBaseLabel
+                        : "Vùng mới";
+                }
+                else
+                {
+                    levelRes.TopOneOptionLabel = "Không có";
+                }
+
+                // Lưu bản sao kịch bản biến thiên (không ảnh hưởng kịch bản gốc)
+                if (!string.IsNullOrEmpty(outDir))
+                {
+                    try
+                    {
+                        string varCode = WorkspaceHelper.SanitizeDatasetName(
+                            result.BaseScenarioCode + "_" + result.PrimaryCriterionCode + "_" + levelDef.Key,
+                            "KB_DoNhay");
+                        Scenario cloned = new JsonScenarioSerializer().Deserialize(serializerPayload);
+                        cloned.Code = varCode;
+                        cloned.Name = string.Format(
+                            "{0} ({1} {2})",
+                            baseScenario.Name,
+                            result.PrimaryCriterionCode,
+                            levelDef.Label);
+                        cloned.SavedAt = DateTime.Now;
+                        cloned.ServiceAreas = new List<ServiceAreaResult>();
+
+                        var newAhp = new AhpResult
+                        {
+                            InputMethod = "DoNhay",
+                            FactorCodes = new List<string>(factorCodes),
+                            Weights = new List<double>(adjWeights),
+                            LambdaMax = null,
+                            CI = null,
+                            CR = null
+                        };
+                        cloned.ApplyWeights(newAhp);
+
+                        cloned.Suitability = new SuitabilityResult
+                        {
+                            ScoreRasterName = OverlayService.GetScoreRasterName(cloned),
+                            ScoreRasterPath = string.Empty,
+                            LevelRasterName = OverlayService.GetLevelRasterName(cloned),
+                            LevelRasterPath = string.Empty,
+                            ScaleCode = check.CommonScaleCode,
+                            LevelThresholds = new List<double>(thresholds),
+                            ScoreMin = double.IsInfinity(sMin) ? 0.0 : sMin,
+                            ScoreMax = double.IsInfinity(sMax) ? 0.0 : sMax,
+                            LevelStats = levelStats,
+                            ComputedAt = DateTime.Now
+                        };
+                        cloned.Status = ScenarioStatus.DaCoBanDoThichNghi;
+
+                        var clonedOpts = regions.Take(Math.Max(baseSel.RequestedCount, baseOptions.Count))
+                            .Select(r => new CandidateOption
+                            {
+                                OptionCode = varCode + "_PA" + r.Rank.ToString("00", CultureInfo.InvariantCulture),
+                                ShortCode = "PA" + r.Rank.ToString("00", CultureInfo.InvariantCulture),
+                                ScenarioCode = varCode,
+                                Rank = r.Rank,
+                                AreaSquareMeters = r.AreaM2,
+                                AreaHectares = r.AreaM2 / 10000.0,
+                                MeanScore = r.MeanScore,
+                                DistanceToRoadMeters = r.DistanceToRoadMeters,
+                                MeanSlopeDegrees = r.MeanSlopeDegrees,
+                                HouseholdsServed = r.HouseholdsServed,
+                                PopulationServed = r.PopulationServed,
+                                FloodedHouseholdsServed = r.FloodedHouseholdsServed,
+                                CentroidX = r.CentroidX,
+                                CentroidY = r.CentroidY,
+                                IsSelected = (r.Rank == 1)
+                            })
+                            .ToList();
+
+                        cloned.OptionSelection = new OptionSelectionResult
+                        {
+                            FeatureClassName = OptionSelectionService.CandidateFeatureClassName,
+                            FeatureClassPath = string.Empty,
+                            UseVerySuitableLevel = baseSel.UseVerySuitableLevel,
+                            ScoreThreshold = baseSel.ScoreThreshold,
+                            MinAreaSquareMeters = baseSel.MinAreaSquareMeters,
+                            RequestedCount = baseSel.RequestedCount,
+                            ServiceRadiusMeters = baseSel.ServiceRadiusMeters,
+                            TotalQualifiedCount = regions.Count,
+                            Options = clonedOpts,
+                            ComputedAt = DateTime.Now
+                        };
+                        if (clonedOpts.Count > 0)
+                        {
+                            cloned.Status = ScenarioStatus.DaXepHang;
+                        }
+
+                        string filePath = Path.Combine(outDir, varCode + ".json");
+                        ScenarioService.Save(cloned, filePath);
+                        levelRes.SavedScenarioPath = filePath;
+                    }
+                    catch
+                    {
+                        // bỏ qua lỗi ghi tệp biến thiên, vẫn giữ kết quả phân tích
+                    }
+                }
+
+                result.Levels.Add(levelRes);
+            }
+
+            // 4. Tạo kết luận và ghi chú
+            result.ConclusionText = BuildSensitivityConclusion(result);
+
+            var noteParts = new List<string>();
+            if (skippedNotes.Count > 0)
+            {
+                noteParts.Add(string.Join(" | ", skippedNotes));
+            }
+            else
+            {
+                noteParts.Add("Mức nào làm trọng số tiêu chí chính < 0 hoặc > 1 sẽ bị bỏ và ghi chú tại đây. Lần này: không có mức nào bị bỏ.");
+            }
+
+            // Lưu bảng CSV so sánh thứ hạng & trọng số
+            if (!string.IsNullOrEmpty(outDir))
+            {
+                try
+                {
+                    string prefix = WorkspaceHelper.SanitizeDatasetName(
+                        result.BaseScenarioCode + "_" + result.PrimaryCriterionCode + "_DoNhay",
+                        "DoNhay");
+                    string rankCsv = Path.Combine(outDir, prefix + "_ThuHang.csv");
+                    string weightCsv = Path.Combine(outDir, prefix + "_TrongSo.csv");
+                    WriteDataTableCsvUtf8(BuildSensitivityRanksExportTable(result), rankCsv);
+                    WriteDataTableCsvUtf8(BuildSensitivityWeightsExportTable(result), weightCsv);
+                    result.SavedRankCsvPath = rankCsv;
+                    noteParts.Add("Đã lưu các kịch bản biến thiên và bảng so sánh tại: " + outDir + " (kịch bản gốc không thay đổi).");
+                }
+                catch
+                {
+                    // bỏ qua lỗi ghi CSV
+                }
+            }
+
+            result.NoteText = string.Join("\n", noteParts);
+            result.Success = true;
+            result.ComputedAt = DateTime.Now;
+            return result;
+        }
+
+        private sealed class SensitivityRegion
+        {
+            public int Rank;
+            public double MeanScore;
+            public double AreaM2;
+            public double CentroidX;
+            public double CentroidY;
+            public long HouseholdsServed;
+            public double PopulationServed;
+            public long FloodedHouseholdsServed;
+            public double DistanceToRoadMeters;
+            public double MeanSlopeDegrees;
+        }
+
+        private static List<SensitivityRegion> ExtractAndRankSensitivityRegions(
+            RasterGridData grid,
+            float[] scoreValues,
+            int[] levelValues,
+            bool[] outNoData,
+            bool useVerySuitableLevel,
+            double scoreThreshold,
+            double minAreaM2,
+            List<CandidateOption> baseOptions)
+        {
+            int width = grid.Width;
+            int height = grid.Height;
+            int total = width * height;
+            double cellAreaM2 = Math.Abs(grid.CellSizeX * grid.CellSizeY);
+            if (cellAreaM2 <= 0) cellAreaM2 = 900.0;
+
+            double xMin = grid.Extent != null ? grid.Extent.XMin : 0.0;
+            double yMax = grid.Extent != null ? grid.Extent.YMax : 0.0;
+            double absCellY = Math.Abs(grid.CellSizeY);
+
+            var qualified = new bool[total];
+            int qCount = 0;
+            for (int i = 0; i < total; i++)
+            {
+                if (outNoData[i]) continue;
+                bool ok = useVerySuitableLevel
+                    ? (levelValues[i] >= 4)
+                    : (scoreValues[i] >= (float)(scoreThreshold - 1e-6));
+                if (ok)
+                {
+                    qualified[i] = true;
+                    qCount++;
+                }
+            }
+
+            var list = new List<SensitivityRegion>();
+            if (qCount == 0) return list;
+
+            var visited = new bool[total];
+            var queue = new int[qCount];
+
+            for (int start = 0; start < total; start++)
+            {
+                if (!qualified[start] || visited[start]) continue;
+
+                int head = 0, tail = 0;
+                queue[tail++] = start;
+                visited[start] = true;
+
+                int count = 0;
+                double sumScore = 0.0;
+                double sumX = 0.0;
+                double sumY = 0.0;
+
+                while (head < tail)
+                {
+                    int cur = queue[head++];
+                    count++;
+                    sumScore += scoreValues[cur];
+
+                    int x = cur % width;
+                    int y = cur / width;
+                    sumX += xMin + (x + 0.5) * grid.CellSizeX;
+                    sumY += yMax - (y + 0.5) * absCellY;
+
+                    if (x > 0)
+                    {
+                        int n = cur - 1;
+                        if (qualified[n] && !visited[n]) { visited[n] = true; queue[tail++] = n; }
+                    }
+                    if (x < width - 1)
+                    {
+                        int n = cur + 1;
+                        if (qualified[n] && !visited[n]) { visited[n] = true; queue[tail++] = n; }
+                    }
+                    if (y > 0)
+                    {
+                        int n = cur - width;
+                        if (qualified[n] && !visited[n]) { visited[n] = true; queue[tail++] = n; }
+                    }
+                    if (y < height - 1)
+                    {
+                        int n = cur + width;
+                        if (qualified[n] && !visited[n]) { visited[n] = true; queue[tail++] = n; }
+                    }
+                }
+
+                double areaM2 = count * cellAreaM2;
+                if (areaM2 + 1e-6 < minAreaM2) continue;
+
+                var reg = new SensitivityRegion
+                {
+                    MeanScore = count > 0 ? sumScore / count : 0.0,
+                    AreaM2 = areaM2,
+                    CentroidX = count > 0 ? sumX / count : 0.0,
+                    CentroidY = count > 0 ? sumY / count : 0.0
+                };
+
+                // Kế thừa chỉ tiêu vector từ phương án gốc gần nhất (vì vị trí đường/dân/độ dốc không đổi)
+                string matchCode = FindMatchedBaseShortCode(reg, baseOptions);
+                if (!string.IsNullOrEmpty(matchCode))
+                {
+                    CandidateOption bo = baseOptions.FirstOrDefault(o =>
+                        string.Equals(o.ShortCode, matchCode, StringComparison.OrdinalIgnoreCase));
+                    if (bo != null)
+                    {
+                        reg.HouseholdsServed = bo.HouseholdsServed;
+                        reg.PopulationServed = bo.PopulationServed;
+                        reg.FloodedHouseholdsServed = bo.FloodedHouseholdsServed;
+                        reg.DistanceToRoadMeters = bo.DistanceToRoadMeters;
+                        reg.MeanSlopeDegrees = bo.MeanSlopeDegrees;
+                    }
+                }
+
+                list.Add(reg);
+            }
+
+            List<SensitivityRegion> ranked = list
+                .OrderByDescending(r => Math.Round(r.MeanScore, 6))
+                .ThenByDescending(r => r.HouseholdsServed)
+                .ThenBy(r => r.DistanceToRoadMeters)
+                .ThenByDescending(r => r.AreaM2)
+                .ToList();
+
+            for (int i = 0; i < ranked.Count; i++)
+            {
+                ranked[i].Rank = i + 1;
+            }
+            return ranked;
+        }
+
+        private static int MatchBaseOptionToRegion(
+            CandidateOption baseOpt,
+            List<SensitivityRegion> regions,
+            HashSet<int> usedIndices)
+        {
+            if (baseOpt == null || regions == null || regions.Count == 0) return -1;
+
+            double areaM2 = baseOpt.AreaSquareMeters > 0 ? baseOpt.AreaSquareMeters : (baseOpt.AreaHectares * 10000.0);
+            double tolerance = Math.Max(250.0, Math.Min(1000.0, Math.Sqrt(Math.Max(0.0, areaM2)) * 0.75));
+            double bestDist = tolerance;
+            int bestIdx = -1;
+
+            for (int i = 0; i < regions.Count; i++)
+            {
+                if (usedIndices.Contains(i)) continue;
+                double dx = regions[i].CentroidX - baseOpt.CentroidX;
+                double dy = regions[i].CentroidY - baseOpt.CentroidY;
+                double dist = Math.Sqrt(dx * dx + dy * dy);
+                if (dist <= bestDist)
+                {
+                    bestDist = dist;
+                    bestIdx = i;
+                }
+            }
+            return bestIdx;
+        }
+
+        private static string FindMatchedBaseShortCode(SensitivityRegion region, List<CandidateOption> baseOptions)
+        {
+            if (region == null || baseOptions == null || baseOptions.Count == 0) return null;
+
+            double tolerance = Math.Max(250.0, Math.Min(1000.0, Math.Sqrt(Math.Max(0.0, region.AreaM2)) * 0.75));
+            double bestDist = tolerance;
+            CandidateOption bestOpt = null;
+
+            foreach (CandidateOption opt in baseOptions)
+            {
+                double dx = region.CentroidX - opt.CentroidX;
+                double dy = region.CentroidY - opt.CentroidY;
+                double dist = Math.Sqrt(dx * dx + dy * dy);
+                if (dist <= bestDist)
+                {
+                    bestDist = dist;
+                    bestOpt = opt;
+                }
+            }
+            return bestOpt != null ? bestOpt.ShortCode : null;
+        }
+
+        private static string BuildSensitivityConclusion(SensitivityAnalysisResult result)
+        {
+            var validLevels = result.Levels.Where(l => !l.IsSkipped).ToList();
+            if (validLevels.Count == 0)
+            {
+                return "Tất cả mức biến thiên đã chọn đều làm trọng số tiêu chí chính vượt ngoài khoảng [0; 1]. Không có kết quả để kết luận.";
+            }
+
+            CandidateOption top1 = result.BaseOptions.FirstOrDefault(o => o.Rank == 1) ?? result.BaseOptions.FirstOrDefault();
+            if (top1 == null) return "Không có phương án số 1 trong kịch bản gốc.";
+
+            int keptCount = 0;
+            var lostDetails = new List<string>();
+            foreach (SensitivityLevelResult lvl in validLevels)
+            {
+                int? newRank;
+                bool kept = lvl.NewRanks.TryGetValue(top1.ShortCode, out newRank) && newRank == 1;
+                if (kept)
+                {
+                    keptCount++;
+                }
+                else
+                {
+                    string repl = !string.IsNullOrEmpty(lvl.TopOneOptionLabel) ? lvl.TopOneOptionLabel : "phương án khác";
+                    lostDetails.Add(string.Format("mức {0} ({1} lên hạng 1)", lvl.LevelLabel, repl));
+                }
+            }
+
+            string stability;
+            if (keptCount == validLevels.Count)
+            {
+                stability = "phương án số 1 rất vững (giữ nguyên hạng 1 ở mọi mức biến thiên).";
+            }
+            else if (keptCount * 2 >= validLevels.Count)
+            {
+                stability = "phương án số 1 tương đối vững.";
+            }
+            else
+            {
+                stability = "phương án số 1 nhạy cảm với trọng số tiêu chí này, nên cân nhắc thêm các tiêu chí khác.";
+            }
+
+            if (lostDetails.Count == 0)
+            {
+                return string.Format(
+                    "{0} (hạng 1) giữ hạng 1 ở {1}/{2} mức biến thiên. Kết luận: {3}",
+                    top1.ShortCode, keptCount, validLevels.Count, stability);
+            }
+
+            return string.Format(
+                "{0} (hạng 1) giữ hạng 1 ở {1}/{2} mức biến thiên; mất hạng 1 ở {3}. Kết luận: {4}",
+                top1.ShortCode,
+                keptCount,
+                validLevels.Count,
+                string.Join(", ", lostDetails),
+                stability);
+        }
+
+        private static string ResolveSensitivityOutputDirectory(Scenario baseScenario, string outputGdbPath)
+        {
+            if (baseScenario != null && baseScenario.Environment != null &&
+                !string.IsNullOrWhiteSpace(baseScenario.Environment.OutputFolder))
+            {
+                string folder = baseScenario.Environment.OutputFolder.Trim();
+                if (folder.EndsWith(".gdb", StringComparison.OrdinalIgnoreCase))
+                {
+                    string parent = Path.GetDirectoryName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    if (!string.IsNullOrEmpty(parent)) return Path.Combine(parent, "DoNhay");
+                }
+                return Path.Combine(folder, "DoNhay");
+            }
+
+            if (!string.IsNullOrWhiteSpace(outputGdbPath))
+            {
+                string parent = Path.GetDirectoryName(outputGdbPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                if (!string.IsNullOrEmpty(parent)) return Path.Combine(parent, "DoNhay");
+            }
+
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DoNhay");
+        }
+
+        /// <summary>Tạo DataTable xuất bảng trọng số sau biến thiên (UC15.2 → UC07).</summary>
+        public static DataTable BuildSensitivityWeightsExportTable(SensitivityAnalysisResult result)
+        {
+            var dt = new DataTable("TrongSoDoNhay");
+            dt.Columns.Add("TieuChi", typeof(string));
+            dt.Columns.Add("Goc", typeof(string));
+            if (result == null) return dt;
+
+            foreach (SensitivityLevelResult lvl in result.Levels)
+            {
+                dt.Columns.Add(lvl.LevelLabel, typeof(string));
+            }
+
+            for (int i = 0; i < result.FactorCodes.Count; i++)
+            {
+                DataRow dr = dt.NewRow();
+                dr[0] = result.FactorCodes[i] + " " + (i < result.FactorNames.Count ? result.FactorNames[i] : string.Empty);
+                dr[1] = FormatWeight(result.BaseWeights[i]);
+
+                for (int li = 0; li < result.Levels.Count; li++)
+                {
+                    SensitivityLevelResult lvl = result.Levels[li];
+                    if (lvl.IsSkipped || i >= lvl.AdjustedWeights.Count)
+                    {
+                        dr[li + 2] = "Bỏ";
+                    }
+                    else
+                    {
+                        dr[li + 2] = FormatWeight(lvl.AdjustedWeights[i]);
+                    }
+                }
+                dt.Rows.Add(dr);
+            }
+
+            return dt;
+        }
+
+        /// <summary>Tạo DataTable xuất bảng thay đổi thứ hạng phương án (UC15.2 → UC07).</summary>
+        public static DataTable BuildSensitivityRanksExportTable(SensitivityAnalysisResult result)
+        {
+            var dt = new DataTable("ThuHangDoNhay");
+            dt.Columns.Add("PhuongAn", typeof(string));
+            dt.Columns.Add("Goc", typeof(string));
+            if (result == null) return dt;
+
+            foreach (SensitivityLevelResult lvl in result.Levels)
+            {
+                dt.Columns.Add(lvl.LevelLabel, typeof(string));
+            }
+
+            foreach (CandidateOption opt in result.BaseOptions)
+            {
+                DataRow dr = dt.NewRow();
+                dr[0] = opt.ShortCode;
+                dr[1] = opt.Rank.ToString(CultureInfo.InvariantCulture);
+
+                for (int li = 0; li < result.Levels.Count; li++)
+                {
+                    SensitivityLevelResult lvl = result.Levels[li];
+                    if (lvl.IsSkipped)
+                    {
+                        dr[li + 2] = "Bỏ";
+                    }
+                    else
+                    {
+                        int? newRank;
+                        dr[li + 2] = (lvl.NewRanks.TryGetValue(opt.ShortCode, out newRank) && newRank.HasValue)
+                            ? newRank.Value.ToString(CultureInfo.InvariantCulture)
+                            : "—";
+                    }
+                }
+                dt.Rows.Add(dr);
+            }
+
+            return dt;
+        }
+
+        private static void WriteDataTableCsvUtf8(DataTable dt, string filePath)
+        {
+            if (dt == null || string.IsNullOrWhiteSpace(filePath)) return;
+            var sb = new System.Text.StringBuilder();
+            for (int c = 0; c < dt.Columns.Count; c++)
+            {
+                if (c > 0) sb.Append(',');
+                sb.Append(EscapeCsvField(dt.Columns[c].ColumnName));
+            }
+            sb.AppendLine();
+
+            foreach (DataRow row in dt.Rows)
+            {
+                for (int c = 0; c < dt.Columns.Count; c++)
+                {
+                    if (c > 0) sb.Append(',');
+                    sb.Append(EscapeCsvField(Convert.ToString(row[c], ViCulture)));
+                }
+                sb.AppendLine();
+            }
+
+            File.WriteAllText(filePath, sb.ToString(), new System.Text.UTF8Encoding(true));
+        }
+
+        private static string EscapeCsvField(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return string.Empty;
+            if (raw.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0)
+            {
+                return "\"" + raw.Replace("\"", "\"\"") + "\"";
+            }
+            return raw;
+        }
     }
 }
