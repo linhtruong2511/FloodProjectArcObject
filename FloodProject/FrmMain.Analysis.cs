@@ -16,6 +16,8 @@ namespace FloodProject
         {
             this.mnuSuitability.Click += (s, e) => OpenSuitabilityMap();
             this.mnuSelectOption.Click += (s, e) => OpenOptionSelection();
+            this.mnuCompareScenarios.Click += (s, e) => OpenCompareScenarios(0);
+            this.mnuSensitivity.Click += (s, e) => OpenCompareScenarios(1);
             this.mnuExportReport.Click += (s, e) => OpenExportReport();
         }
 
@@ -94,6 +96,30 @@ namespace FloodProject
                 UpdateProblemStatusBar();
             };
             _optionSelectionForm.Show(this);
+        }
+
+        private void OpenCompareScenarios(int initialTab)
+        {
+            if (!EnsureProblemManagerAccess()) return;
+
+            using (var form = new FrmCompareScenarios(
+                AnalysisSession.Instance,
+                FindBaseGdbNearMainMap(),
+                () =>
+                {
+                    RefreshAfterAnalysisLayersChanged();
+                    UpdateProblemStatusBar();
+                },
+                initialTab))
+            {
+                form.ShowDialog(this);
+            }
+
+            UpdateProblemStatusBar();
+            if (_optionSelectionForm != null && !_optionSelectionForm.IsDisposed)
+            {
+                _optionSelectionForm.LoadFromScenario();
+            }
         }
 
         private void OpenExportReport()

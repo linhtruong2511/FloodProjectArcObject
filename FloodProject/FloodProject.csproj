@@ -161,6 +161,7 @@
     <Compile Include="Services\GeoprocessorHelper.cs" />
     <Compile Include="Services\OverlayService.cs" />
     <Compile Include="Services\OptionSelectionService.cs" />
+    <Compile Include="Services\ScenarioComparisonService.cs" />
     <Compile Include="Services\ServiceAreaService.cs" />
     <Compile Include="Services\MapExportService.cs" />
     <Compile Include="Services\ReportExportService.cs" />
@@ -644,10 +645,6 @@
     </Compile>
     <Compile Include="Forms\FrmCompareScenarios.Designer.cs">
       <DependentUpon>FrmCompareScenarios.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\FrmCompareScenarios.Demo.cs">
-      <DependentUpon>FrmCompareScenarios.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\FrmServiceArea.cs">
       <SubType>Form</SubType>
