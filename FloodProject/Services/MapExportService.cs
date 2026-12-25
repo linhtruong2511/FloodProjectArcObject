@@ -878,7 +878,10 @@ namespace FloodProject.Services
             Rectangle mapRect, double vMinX, double vMinY, double vMaxX, double vMaxY)
         {
             if (string.IsNullOrWhiteSpace(outputGdbPath) || !Directory.Exists(outputGdbPath)) return;
-            if (!WorkspaceHelper.DatasetExistsInFileGdb(outputGdbPath, OptionSelectionService.CandidateFeatureClassName)) return;
+            if (!WorkspaceHelper.DatasetExistsInFileGdb(
+                outputGdbPath,
+                OptionSelectionService.CandidateFeatureClassName,
+                esriDatasetType.esriDTFeatureClass)) return;
 
             IFeatureClass fc = OptionSelectionService.OpenFeatureClassByName(null, OptionSelectionService.CandidateFeatureClassName, outputGdbPath, out bool close);
             if (fc == null) return;
@@ -928,7 +931,10 @@ namespace FloodProject.Services
             Rectangle mapRect, double vMinX, double vMinY, double vMaxX, double vMaxY)
         {
             if (string.IsNullOrWhiteSpace(outputGdbPath) || !Directory.Exists(outputGdbPath)) return;
-            if (!WorkspaceHelper.DatasetExistsInFileGdb(outputGdbPath, ServiceAreaService.ServiceAreaFeatureClassName)) return;
+            if (!WorkspaceHelper.DatasetExistsInFileGdb(
+                outputGdbPath,
+                ServiceAreaService.ServiceAreaFeatureClassName,
+                esriDatasetType.esriDTFeatureClass)) return;
 
             IFeatureClass fc = OptionSelectionService.OpenFeatureClassByName(null, ServiceAreaService.ServiceAreaFeatureClassName, outputGdbPath, out bool close);
             if (fc == null) return;

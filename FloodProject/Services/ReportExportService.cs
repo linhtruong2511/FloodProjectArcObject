@@ -74,7 +74,10 @@ namespace FloodProject.Services
                 scenario, outputGdbPath, out scorePath, out levelPath, out mapErr);
 
             bool hasOptionGeom = selectedOption != null && hasRanking &&
-                                 WorkspaceHelper.DatasetExistsInFileGdb(outputGdbPath, OptionSelectionService.CandidateFeatureClassName);
+                                 WorkspaceHelper.DatasetExistsInFileGdb(
+                                     outputGdbPath,
+                                     OptionSelectionService.CandidateFeatureClassName,
+                                     esriDatasetType.esriDTFeatureClass);
 
             ServiceAreaResult sa = ResolveServiceAreaResult(scenario, selectedOption, outputGdbPath);
             bool hasServiceArea = sa != null;
@@ -267,7 +270,10 @@ namespace FloodProject.Services
 
             // Đọc dự phòng trực tiếp từ lớp PhamViPhucVu trong GDB kết quả (không sửa dữ liệu)
             if (!string.IsNullOrWhiteSpace(outputGdbPath) &&
-                WorkspaceHelper.DatasetExistsInFileGdb(outputGdbPath, ServiceAreaService.ServiceAreaFeatureClassName))
+                WorkspaceHelper.DatasetExistsInFileGdb(
+                    outputGdbPath,
+                    ServiceAreaService.ServiceAreaFeatureClassName,
+                    esriDatasetType.esriDTFeatureClass))
             {
                 IFeatureClass fc = OptionSelectionService.OpenFeatureClassByName(
                     null, ServiceAreaService.ServiceAreaFeatureClassName, outputGdbPath, out bool close);
